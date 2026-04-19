@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "wouter";
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { Check, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import {
+  BOTTOM_SIZES,
+  CATEGORY_OPTIONS,
+  DEFAULT_PREFERENCES,
+  POPULAR_BRANDS,
+  SHOE_SIZES,
+  STYLE_OPTIONS,
+  TOP_SIZES,
+  loadPreferences,
+  savePreferences,
+  type Category,
+  type ClosetPreferences,
+  type ClosetSize,
+  type ShoeSize,
+  type StyleVibe,
+} from "@/lib/preferences";
+
+const STEPS = ["You", "Brands", "Style", "Sizes", "Closet"] as const;
+
+function toggle<T>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={`chip-${typeof children === "string" ? children.toLowerCase().replace(/[^a-z0-9]+/g, "-") : ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+        active
+          ? "border-primary bg-primary text-primary-foreground shadow-sm"
+          : "border-border bg-background text-foreground hover:bg-muted"
+      }`}
+    >
+      {active && <Check className="h-3.5 w-3.5" />}
+      {children}
+    </button>
+  );
+}
+
+export default function Welcome() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [step, setStep] = useState(0);
+  const [prefs, setPrefs] = useState<ClosetPreferences>(DEFAULT_PREFERENCES);
+  const isEditing = useMemo(() => Boolean(loadPreferences().completedAt), []);
+
+  useEffect(() => {
+    setPrefs(loadPreferences());
+  }, []);
+
+  const update = <K extends keyof ClosetPreferences>(key: K, value: ClosetPreferences[K]) => {
+    setPrefs((p) => ({ ...p, [key]: value }));
+  };
+
+  const updateSize = (group: "tops" | "bottoms" | "shoes", value: ClosetSize | ShoeSize) => {
+    setPrefs((p) => ({
+      ...p,
+      sizes: { ...p.sizes, [group]: toggle(p.sizes[group] as (ClosetSize | ShoeSize)[], value) } as ClosetPreferences["sizes"],
+    }));
+  };
+
+  const canAdvance = useMemo(() => {
+    if (step === 0) return prefs.displayName.trim().length >= 2;
+    return true;
+  }, [step, prefs.displayName]);
+
+  const next = () => {
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+    } else {
+      const finalPrefs: ClosetPreferences = {
+        ...prefs,
+        displayName: prefs.displayName.trim(),
+        completedAt: new Date().toISOString(),
+      };
+      savePreferences(finalPrefs);
+      toast({
+        title: isEditing ? "Preferences updated" : "Welcome to Real Closets",
+        description: isEditing
+          ? "Your closet preferences have been saved."
+          : "We'll use these to surface pieces and people you'll love.",
+      });
+      setLocation("/");
+    }
+  };
+
+  const back = () => {
+    if (step > 0) setStep(step - 1);
+  };
+
+  const skip = () => {
+    savePreferences({ ...prefs, completedAt: new Date().toISOString() });
+    setLocation("/");
+  };
+
+  return (
+    <Layout>
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-6 flex items-center justify-between">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            {isEditing ? "Edit preferences" : "Welcome"} · Step {step + 1} of {STEPS.length}
+          </p>
+          {!isEditing && (
+            <button
+              type="button"
+              onClick={skip}
+              className="text-xs font-medium text-muted-foreground underline hover:text-foreground"
+              data-testid="link-skip-onboarding"
+            >
+              Skip for now
+            </button>
+          )}
+        </div>
+
+        <div className="mb-8 flex gap-1.5">
+          {STEPS.map((_, i) => (
+            <div
+              key={i}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                i <= step ? "bg-primary" : "bg-muted"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="space-y-6 rounded-2xl border border-border/70 bg-card p-6 md:p-8 shadow-sm">
+          {step === 0 && (
+            <>
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <h1 className="font-serif text-2xl font-medium md:text-3xl">What should we call you?</h1>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    This is the name on your closet — buyers will see it on listings and your profile.
+                  </p>
+                </div>
+              </div>
+              <Input
+                value={prefs.displayName}
+                onChange={(e) => update("displayName", e.target.value)}
+                placeholder="e.g. Sam from Brooklyn"
+                className="h-12 rounded-xl text-base"
+                data-testid="input-display-name"
+                autoFocus
+              />
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <div>
+                <h1 className="font-serif text-2xl font-medium md:text-3xl">Pick your favorite brands</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  We'll prioritize closets and pieces from these labels in your feed. Pick as many as you like.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {POPULAR_BRANDS.map((brand) => (
+                  <Chip
+                    key={brand}
+                    active={prefs.favoriteBrands.includes(brand)}
+                    onClick={() => update("favoriteBrands", toggle(prefs.favoriteBrands, brand))}
+                  >
+                    {brand}
+                  </Chip>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {prefs.favoriteBrands.length} selected
+              </p>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div>
+                <h1 className="font-serif text-2xl font-medium md:text-3xl">What's your vibe?</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Choose the styles you actually wear (or want to wear more of).
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {STYLE_OPTIONS.map((opt) => (
+                  <Chip
+                    key={opt.value}
+                    active={prefs.styles.includes(opt.value)}
+                    onClick={() => update("styles", toggle(prefs.styles, opt.value) as StyleVibe[])}
+                  >
+                    <span className="mr-1">{opt.emoji}</span> {opt.label}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div>
+                <h1 className="font-serif text-2xl font-medium md:text-3xl">Save your sizes</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  We'll filter your feed so you mostly see things that fit. Pick all the sizes you wear.
+                </p>
+              </div>
+              <div className="space-y-5">
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Tops</p>
+                  <div className="flex flex-wrap gap-2">
+                    {TOP_SIZES.map((s) => (
+                      <Chip
+                        key={`top-${s}`}
+                        active={prefs.sizes.tops.includes(s)}
+                        onClick={() => updateSize("tops", s)}
+                      >
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bottoms</p>
+                  <div className="flex flex-wrap gap-2">
+                    {BOTTOM_SIZES.map((s) => (
+                      <Chip
+                        key={`bot-${s}`}
+                        active={prefs.sizes.bottoms.includes(s)}
+                        onClick={() => updateSize("bottoms", s)}
+                      >
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Shoes (US)</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SHOE_SIZES.map((s) => (
+                      <Chip
+                        key={`shoe-${s}`}
+                        active={prefs.sizes.shoes.includes(s)}
+                        onClick={() => updateSize("shoes", s)}
+                      >
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {step === 4 && (
+            <>
+              <div>
+                <h1 className="font-serif text-2xl font-medium md:text-3xl">What are you hunting for?</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Pick the categories you browse most. We'll feature them first in your For You feed.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORY_OPTIONS.map((opt) => (
+                  <Chip
+                    key={opt.value}
+                    active={prefs.favoriteCategories.includes(opt.value)}
+                    onClick={() =>
+                      update("favoriteCategories", toggle(prefs.favoriteCategories, opt.value) as Category[])
+                    }
+                  >
+                    {opt.label}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="flex items-center justify-between gap-3 pt-4 border-t border-border/60">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={back}
+              disabled={step === 0}
+              className="rounded-full"
+              data-testid="button-onboarding-back"
+            >
+              <ChevronLeft className="mr-1 h-4 w-4" /> Back
+            </Button>
+            <Button
+              type="button"
+              onClick={next}
+              disabled={!canAdvance}
+              className="rounded-full px-6"
+              data-testid="button-onboarding-next"
+            >
+              {step === STEPS.length - 1 ? (isEditing ? "Save changes" : "Enter Real Closets") : "Continue"}
+              {step < STEPS.length - 1 && <ChevronRight className="ml-1 h-4 w-4" />}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

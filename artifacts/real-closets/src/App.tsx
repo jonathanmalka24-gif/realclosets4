@@ -1,4 +1,5 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { useEffect } from "react";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,21 +11,37 @@ import PersonalShop from "@/pages/personal-shop";
 import Messages from "@/pages/messages";
 import ListItem from "@/pages/list-item";
 import SellerProfile from "@/pages/seller-profile";
+import Welcome from "@/pages/welcome";
+import { hasOnboarded } from "@/lib/preferences";
 
 const queryClient = new QueryClient();
 
+function OnboardingGate() {
+  const [location, setLocation] = useLocation();
+  useEffect(() => {
+    if (location !== "/welcome" && !hasOnboarded()) {
+      setLocation("/welcome");
+    }
+  }, [location, setLocation]);
+  return null;
+}
+
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/listings/:id" component={ListingDetail} />
-      <Route path="/list" component={ListItem} />
-      <Route path="/sellers/:name" component={SellerProfile} />
-      <Route path="/account" component={Account} />
-      <Route path="/shop" component={PersonalShop} />
-      <Route path="/messages" component={Messages} />
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <OnboardingGate />
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/welcome" component={Welcome} />
+        <Route path="/listings/:id" component={ListingDetail} />
+        <Route path="/list" component={ListItem} />
+        <Route path="/sellers/:name" component={SellerProfile} />
+        <Route path="/account" component={Account} />
+        <Route path="/shop" component={PersonalShop} />
+        <Route path="/messages" component={Messages} />
+        <Route component={NotFound} />
+      </Switch>
+    </>
   );
 }
 

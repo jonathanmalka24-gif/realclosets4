@@ -21,6 +21,7 @@ pnpm workspace monorepo using TypeScript. The main user-facing app is Real Close
 
 Real Closets positions itself as “real closets, not stores.” The MVP supports:
 
+- First-visit onboarding wizard at `/welcome` (5 steps: closet name, favorite brands, style vibe, sizes for tops/bottoms/shoes, favorite categories). Preferences are saved to localStorage under `realclosets-preferences` and shown on the Account page with an Edit button that re-opens the wizard. Users can skip and finish later.
 - Buyer-focused For You home feed with recommendations from saved searches, recent searches, and purchase history
 - Dedicated bottom navigation tab for listing an item
 - Browsing active secondhand listings
