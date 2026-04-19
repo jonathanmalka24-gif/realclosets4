@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "5psxggWP9QHP-RIxH1-9Z"
+uri = "file://exports/real-closets-source.tar.gz"
+type = "unspecified"
+title = "Real Closets — Full Project Source"
