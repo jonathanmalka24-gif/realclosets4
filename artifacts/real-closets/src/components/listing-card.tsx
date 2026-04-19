@@ -7,10 +7,10 @@ import { ShieldCheck, ShieldAlert, Clock } from "lucide-react";
 
 interface ListingCardProps {
   listing: Listing;
+  recommendationReasons?: string[];
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
-  // Use a placeholder image or frontPhoto if available
+export function ListingCard({ listing, recommendationReasons = [] }: ListingCardProps) {
   const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
 
   return (
@@ -50,8 +50,15 @@ export function ListingCard({ listing }: ListingCardProps) {
           </div>
 
           <div className="absolute bottom-3 left-3 right-3">
-            <div className="bg-background/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-border/50 text-xs text-muted-foreground line-clamp-2">
-              <span className="font-medium text-foreground">{listing.sellerName}'s</span> closet • {listing.whySelling.slice(0, 40)}...
+            <div className="space-y-2">
+              {recommendationReasons[0] && (
+                <div className="bg-secondary/95 text-secondary-foreground backdrop-blur-sm px-3 py-1.5 rounded-full border border-border/40 text-[11px] font-semibold line-clamp-1 shadow-sm">
+                  {recommendationReasons[0]}
+                </div>
+              )}
+              <div className="bg-background/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-border/50 text-xs text-muted-foreground line-clamp-2">
+                <span className="font-medium text-foreground">{listing.sellerName}'s</span> closet • {listing.whySelling.slice(0, 40)}...
+              </div>
             </div>
           </div>
         </div>

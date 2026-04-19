@@ -214,3 +214,39 @@ export const DeleteSavedSearchResponse = zod.object({
   matchCount: zod.number(),
   createdAt: zod.string(),
 });
+
+/**
+ * @summary Recommended listings for the buyer
+ */
+export const GetBuyerRecommendationsResponseItem = zod.object({
+  listing: zod.object({
+    id: zod.string(),
+    title: zod.string(),
+    brand: zod.string(),
+    size: zod.string(),
+    category: zod.string(),
+    price: zod.number(),
+    condition: zod.string(),
+    sellerName: zod.string(),
+    whySelling: zod.string(),
+    wornCount: zod.string(),
+    verificationCode: zod.string(),
+    verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+    status: zod.enum(["draft", "active", "flagged", "sold"]),
+    proof: zod.object({
+      frontPhoto: zod.string(),
+      backPhoto: zod.string(),
+      tagPhoto: zod.string(),
+      motionVideo: zod.string(),
+      codeIncluded: zod.boolean(),
+    }),
+    trustSignals: zod.array(zod.string()),
+    riskFlags: zod.array(zod.string()),
+    createdAt: zod.string(),
+  }),
+  score: zod.number(),
+  reasons: zod.array(zod.string()),
+});
+export const GetBuyerRecommendationsResponse = zod.array(
+  GetBuyerRecommendationsResponseItem,
+);

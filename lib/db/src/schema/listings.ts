@@ -24,6 +24,11 @@ export const verificationStatusEnum = pgEnum("verification_status", [
   "flagged",
 ]);
 
+export const buyerActivityTypeEnum = pgEnum("buyer_activity_type", [
+  "recent_search",
+  "purchase",
+]);
+
 export const listingsTable = pgTable("listings", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
@@ -63,6 +68,17 @@ export const savedSearchesTable = pgTable("saved_searches", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const buyerActivityTable = pgTable("buyer_activity", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  activityType: buyerActivityTypeEnum("activity_type").notNull(),
+  brand: text("brand").notNull(),
+  size: text("size"),
+  category: text("category"),
+  itemTitle: text("item_title"),
+  maxPrice: doublePrecision("max_price"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertListingSchema = createInsertSchema(listingsTable).omit({
   id: true,
   createdAt: true,
@@ -73,7 +89,14 @@ export const insertSavedSearchSchema = createInsertSchema(savedSearchesTable).om
   createdAt: true,
 });
 
+export const insertBuyerActivitySchema = createInsertSchema(buyerActivityTable).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertListing = z.infer<typeof insertListingSchema>;
 export type Listing = typeof listingsTable.$inferSelect;
 export type InsertSavedSearch = z.infer<typeof insertSavedSearchSchema>;
 export type SavedSearch = typeof savedSearchesTable.$inferSelect;
+export type InsertBuyerActivity = z.infer<typeof insertBuyerActivitySchema>;
+export type BuyerActivity = typeof buyerActivityTable.$inferSelect;

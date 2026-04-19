@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BuyerRecommendation,
   ClosetReport,
   CreateListingInput,
   CreateSavedSearchInput,
@@ -842,3 +843,79 @@ export const useDeleteSavedSearch = <
 > => {
   return useMutation(getDeleteSavedSearchMutationOptions(options));
 };
+
+/**
+ * @summary Recommended listings for the buyer
+ */
+export const getGetBuyerRecommendationsUrl = () => {
+  return `/api/buyer/recommendations`;
+};
+
+export const getBuyerRecommendations = async (
+  options?: RequestInit,
+): Promise<BuyerRecommendation[]> => {
+  return customFetch<BuyerRecommendation[]>(getGetBuyerRecommendationsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBuyerRecommendationsQueryKey = () => {
+  return [`/api/buyer/recommendations`] as const;
+};
+
+export const getGetBuyerRecommendationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBuyerRecommendations>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBuyerRecommendations>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBuyerRecommendationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBuyerRecommendations>>
+  > = ({ signal }) => getBuyerRecommendations({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBuyerRecommendations>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBuyerRecommendationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBuyerRecommendations>>
+>;
+export type GetBuyerRecommendationsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recommended listings for the buyer
+ */
+
+export function useGetBuyerRecommendations<
+  TData = Awaited<ReturnType<typeof getBuyerRecommendations>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBuyerRecommendations>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBuyerRecommendationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

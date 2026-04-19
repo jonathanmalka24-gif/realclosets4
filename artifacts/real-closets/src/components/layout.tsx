@@ -1,11 +1,12 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Search, User, ShoppingBag, MessageCircle, Store, Grid3X3, RefreshCw, Tag } from "lucide-react";
+import { Search, User, ShoppingBag, MessageCircle, Store, Home, RefreshCw, Tag, PlusCircle } from "lucide-react";
 
 const navItems = [
-  { href: "/", label: "Listings", icon: Grid3X3 },
+  { href: "/", label: "For You", icon: Home },
+  { href: "/list", label: "List", icon: PlusCircle },
   { href: "/account", label: "Account", icon: User },
-  { href: "/shop", label: "Personal Shop", icon: Store },
+  { href: "/shop", label: "Shop", icon: Store },
   { href: "/messages", label: "Messages", icon: MessageCircle },
 ];
 
@@ -59,7 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </footer>
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto grid max-w-3xl grid-cols-4 px-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-3xl grid-cols-5 px-2 pb-[env(safe-area-inset-bottom)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.href || (item.href === "/" && location.startsWith("/listings"));

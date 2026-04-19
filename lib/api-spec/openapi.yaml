@@ -16,6 +16,8 @@ tags:
     description: Trust and authenticity summaries
   - name: saved-searches
     description: Saved search and alert operations
+  - name: buyer
+    description: Buyer personalization operations
 paths:
   /healthz:
     get:
@@ -207,6 +209,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /buyer/recommendations:
+    get:
+      operationId: getBuyerRecommendations
+      tags: [buyer]
+      summary: Recommended listings for the buyer
+      responses:
+        "200":
+          description: Recommended listings returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BuyerRecommendation"
 components:
   schemas:
     HealthStatus:
@@ -447,3 +463,18 @@ components:
       required:
         - brand
         - size
+    BuyerRecommendation:
+      type: object
+      properties:
+        listing:
+          $ref: "#/components/schemas/Listing"
+        score:
+          type: number
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+        - listing
+        - score
+        - reasons

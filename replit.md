@@ -21,9 +21,12 @@ pnpm workspace monorepo using TypeScript. The main user-facing app is Real Close
 
 Real Closets positions itself as “real closets, not stores.” The MVP supports:
 
+- Buyer-focused For You home feed with recommendations from saved searches, recent searches, and purchase history
+- Dedicated bottom navigation tab for listing an item
 - Browsing active secondhand listings
 - Creating listings with front, back, tag, and short motion proof requirements
 - Dynamic ownership verification codes per listing
+- Saved search alerts for brand, size, and max price
 - Trust and closet-realism reporting
 - Listing-level verification states: needs review, verified, flagged
 - Inventory-size based anti-reseller mechanics through active listing limits
@@ -40,9 +43,9 @@ Real Closets positions itself as “real closets, not stores.” The MVP support
 
 ## Key Files
 
-- `lib/api-spec/openapi.yaml` — API contract for listings and trust endpoints
-- `lib/db/src/schema/listings.ts` — Drizzle schema for closet listings
-- `artifacts/api-server/src/routes/listings.ts` — listing CRUD, seed data, trust report, and activity endpoints
+- `lib/api-spec/openapi.yaml` — API contract for listings, saved searches, buyer recommendations, and trust endpoints
+- `lib/db/src/schema/listings.ts` — Drizzle schema for closet listings, saved searches, and buyer activity
+- `artifacts/api-server/src/routes/listings.ts` — listing CRUD, seed data, buyer recommendations, saved searches, trust report, and activity endpoints
 - `artifacts/real-closets/src/App.tsx` — Real Closets frontend entry and routes
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+- `artifacts/real-closets/src/pages/home.tsx` — buyer recommendation feed
+- `artifacts/real-closets/src/pages/list-item.tsx` — listing entry page

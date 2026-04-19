@@ -132,3 +132,9 @@ export interface CreateSavedSearchInput {
   maxPrice?: number;
   alertsEnabled?: boolean;
 }
+
+export interface BuyerRecommendation {
+  listing: Listing;
+  score: number;
+  reasons: string[];
+}

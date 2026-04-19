@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { count, desc, eq } from "drizzle-orm";
 import {
+  GetBuyerRecommendationsResponse,
   CreateSavedSearchBody,
   CreateListingBody,
   DeleteSavedSearchParams,
@@ -16,7 +17,15 @@ import {
   UpdateListingParams,
   UpdateListingResponse,
 } from "@workspace/api-zod";
-import { db, listingsTable, savedSearchesTable, type Listing, type SavedSearch } from "@workspace/db";
+import {
+  buyerActivityTable,
+  db,
+  listingsTable,
+  savedSearchesTable,
+  type BuyerActivity,
+  type Listing,
+  type SavedSearch,
+} from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -124,6 +133,25 @@ const starterSavedSearches = [
   },
 ];
 
+const starterBuyerActivity = [
+  {
+    activityType: "recent_search" as const,
+    brand: "Levi's",
+    size: "M",
+    category: "Outerwear",
+    itemTitle: "black denim jackets",
+    maxPrice: 65,
+  },
+  {
+    activityType: "purchase" as const,
+    brand: "Everlane",
+    size: "S",
+    category: "Tops",
+    itemTitle: "cotton everyday tops",
+    maxPrice: 40,
+  },
+];
+
 let seeded = false;
 let seedPromise: Promise<void> | undefined;
 
@@ -150,6 +178,56 @@ const toApiSavedSearch = (search: SavedSearch, listings: Listing[]) =>
     createdAt: search.createdAt.toISOString(),
   });
 
+const scoreForBuyer = (listing: Listing, savedSearches: SavedSearch[], activity: BuyerActivity[]) => {
+  let score = listing.verificationStatus === "verified" ? 18 : 8;
+  const reasons = new Set<string>();
+
+  for (const search of savedSearches) {
+    const brandMatches = listing.brand.toLowerCase().includes(search.brand.toLowerCase());
+    const sizeMatches = listing.size.toLowerCase().includes(search.size.toLowerCase());
+    const priceMatches = search.maxPrice == null || Number(listing.price) <= search.maxPrice;
+
+    if (brandMatches && sizeMatches && priceMatches) {
+      score += 35;
+      reasons.add(`Matches your saved search for ${search.brand} in ${search.size}`);
+    } else if (brandMatches || sizeMatches) {
+      score += 12;
+      reasons.add(brandMatches ? `Similar to brands you save` : `Available in a size you watch`);
+    }
+  }
+
+  for (const item of activity) {
+    const brandMatches = listing.brand.toLowerCase().includes(item.brand.toLowerCase());
+    const sizeMatches = item.size ? listing.size.toLowerCase().includes(item.size.toLowerCase()) : false;
+    const categoryMatches = item.category ? listing.category.toLowerCase() === item.category.toLowerCase() : false;
+    const priceMatches = item.maxPrice == null || Number(listing.price) <= item.maxPrice;
+
+    if (brandMatches) {
+      score += item.activityType === "purchase" ? 20 : 16;
+      reasons.add(item.activityType === "purchase" ? `Because you bought ${item.brand} before` : `Because you searched ${item.brand} recently`);
+    }
+
+    if (sizeMatches) {
+      score += 8;
+    }
+
+    if (categoryMatches) {
+      score += 6;
+      reasons.add(`More ${listing.category.toLowerCase()} based on your history`);
+    }
+
+    if (priceMatches) {
+      score += 4;
+    }
+  }
+
+  if (reasons.size === 0 && listing.verificationStatus === "verified") {
+    reasons.add("Verified secondhand piece from a real closet");
+  }
+
+  return { score, reasons: Array.from(reasons).slice(0, 3) };
+};
+
 const ensureSeeded = async () => {
   if (seeded) {
     return;
@@ -171,6 +249,12 @@ const ensureSeeded = async () => {
 
     if ((savedSearchResult?.value ?? 0) === 0) {
       await db.insert(savedSearchesTable).values(starterSavedSearches);
+    }
+
+    const [buyerActivityResult] = await db.select({ value: count() }).from(buyerActivityTable);
+
+    if ((buyerActivityResult?.value ?? 0) === 0) {
+      await db.insert(buyerActivityTable).values(starterBuyerActivity);
     }
 
     seeded = true;
@@ -240,6 +324,34 @@ router.get("/listings", async (_req, res, next) => {
     await ensureSeeded();
     const listings = await db.select().from(listingsTable).orderBy(desc(listingsTable.createdAt));
     res.json(ListListingsResponse.parse(listings.map(toApiListing)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/buyer/recommendations", async (_req, res, next) => {
+  try {
+    await ensureSeeded();
+    const [listings, savedSearches, activity] = await Promise.all([
+      db.select().from(listingsTable),
+      db.select().from(savedSearchesTable).orderBy(desc(savedSearchesTable.createdAt)),
+      db.select().from(buyerActivityTable).orderBy(desc(buyerActivityTable.createdAt)),
+    ]);
+
+    const recommendations = listings
+      .filter((listing) => listing.status === "active")
+      .map((listing) => {
+        const recommendation = scoreForBuyer(listing, savedSearches, activity);
+        return {
+          listing: toApiListing(listing),
+          score: recommendation.score,
+          reasons: recommendation.reasons,
+        };
+      })
+      .sort((left, right) => right.score - left.score)
+      .slice(0, 12);
+
+    res.json(GetBuyerRecommendationsResponse.parse(recommendations));
   } catch (error) {
     next(error);
   }

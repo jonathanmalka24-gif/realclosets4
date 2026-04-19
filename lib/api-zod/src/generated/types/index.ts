@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./buyerRecommendation";
 export * from "./closetReport";
 export * from "./createListingInput";
 export * from "./createSavedSearchInput";
