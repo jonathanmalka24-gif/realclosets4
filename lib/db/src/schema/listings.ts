@@ -1,0 +1,62 @@
+import { createInsertSchema } from "drizzle-zod";
+import {
+  doublePrecision,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { z } from "zod/v4";
+
+export const listingStatusEnum = pgEnum("listing_status", [
+  "draft",
+  "active",
+  "flagged",
+  "sold",
+]);
+
+export const verificationStatusEnum = pgEnum("verification_status", [
+  "needs_review",
+  "verified",
+  "flagged",
+]);
+
+export const listingsTable = pgTable("listings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  brand: text("brand").notNull(),
+  size: text("size").notNull(),
+  category: text("category").notNull(),
+  price: doublePrecision("price").notNull(),
+  condition: text("condition").notNull(),
+  sellerName: text("seller_name").notNull(),
+  whySelling: text("why_selling").notNull(),
+  wornCount: text("worn_count").notNull(),
+  verificationCode: text("verification_code").notNull(),
+  verificationStatus: verificationStatusEnum("verification_status")
+    .notNull()
+    .default("needs_review"),
+  status: listingStatusEnum("status").notNull().default("active"),
+  proof: jsonb("proof")
+    .$type<{
+      frontPhoto: string;
+      backPhoto: string;
+      tagPhoto: string;
+      motionVideo: string;
+      codeIncluded: boolean;
+    }>()
+    .notNull(),
+  trustSignals: jsonb("trust_signals").$type<string[]>().notNull(),
+  riskFlags: jsonb("risk_flags").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertListingSchema = createInsertSchema(listingsTable).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertListing = z.infer<typeof insertListingSchema>;
+export type Listing = typeof listingsTable.$inferSelect;

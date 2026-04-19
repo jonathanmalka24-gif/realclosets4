@@ -6,4 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./closetReport";
+export * from "./createListingInput";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./listing";
+export * from "./listingStatus";
+export * from "./proofSet";
+export * from "./trustActivity";
+export * from "./trustActivitySeverity";
+export * from "./updateListingInput";
+export * from "./verificationStatus";

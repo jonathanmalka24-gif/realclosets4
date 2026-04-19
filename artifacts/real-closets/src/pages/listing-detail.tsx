@@ -1,0 +1,340 @@
+import { useParams, Link } from "wouter";
+import { useGetListing, useUpdateListing, getGetListingQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from "date-fns";
+import { 
+  ArrowLeft, ShieldCheck, ShieldAlert, Clock, Info, Check, X,
+  ShoppingBag, Sparkles, MapPin, Tag, Box
+} from "lucide-react";
+
+export default function ListingDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { data: listing, isLoading, isError } = useGetListing(id || "");
+  const updateListing = useUpdateListing();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="space-y-4">
+            <Skeleton className="aspect-[3/4] w-full rounded-3xl" />
+            <div className="flex gap-4">
+              <Skeleton className="w-24 h-24 rounded-xl" />
+              <Skeleton className="w-24 h-24 rounded-xl" />
+              <Skeleton className="w-24 h-24 rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-8 py-8">
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-32" />
+              <Skeleton className="h-12 w-3/4" />
+              <Skeleton className="h-6 w-1/2" />
+            </div>
+            <Skeleton className="h-px w-full" />
+            <div className="space-y-4">
+              <Skeleton className="h-24 w-full rounded-2xl" />
+              <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (isError || !listing) {
+    return (
+      <Layout>
+        <div className="text-center py-20">
+          <h2 className="text-2xl font-serif font-medium mb-2">Listing not found</h2>
+          <p className="text-muted-foreground mb-6">This item might have been removed or sold.</p>
+          <Link href="/">
+            <Button className="rounded-full">Back to Marketplace</Button>
+          </Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  const handleUpdateStatus = (status: "active" | "flagged" | "sold") => {
+    updateListing.mutate({
+      id: listing.id,
+      data: { status }
+    }, {
+      onSuccess: (data) => {
+        // Optimistic cache update
+        queryClient.setQueryData(getGetListingQueryKey(listing.id), data);
+        toast({
+          title: "Listing updated",
+          description: `Status changed to ${status}.`,
+        });
+      },
+      onError: () => {
+        toast({
+          title: "Error",
+          description: "Could not update listing status.",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleVerify = (verificationStatus: "verified" | "flagged") => {
+    updateListing.mutate({
+      id: listing.id,
+      data: { verificationStatus }
+    }, {
+      onSuccess: (data) => {
+        queryClient.setQueryData(getGetListingQueryKey(listing.id), data);
+        toast({
+          title: "Verification updated",
+          description: `Listing marked as ${verificationStatus}.`,
+        });
+      },
+    });
+  };
+
+  const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
+
+  return (
+    <Layout>
+      <div className="mb-6">
+        <Link href="/" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to browsing
+        </Link>
+      </div>
+
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 xl:gap-20">
+        {/* Left Column: Media */}
+        <div className="space-y-6">
+          <div className="relative aspect-[3/4] rounded-3xl overflow-hidden bg-muted border border-border shadow-sm">
+            <img 
+              src={imageUrl} 
+              alt={listing.title}
+              className="w-full h-full object-cover"
+            />
+            
+            {/* Status Overlays */}
+            <div className="absolute top-4 left-4 flex flex-col gap-2">
+              {listing.verificationStatus === "verified" && (
+                <Badge className="bg-primary text-primary-foreground border-0 shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
+                  <ShieldCheck className="w-4 h-4" />
+                  Verified Authentic
+                </Badge>
+              )}
+              {listing.verificationStatus === "needs_review" && (
+                <Badge variant="secondary" className="bg-accent text-accent-foreground border-0 shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
+                  <Clock className="w-4 h-4" />
+                  Pending Review
+                </Badge>
+              )}
+              {listing.verificationStatus === "flagged" && (
+                <Badge variant="destructive" className="shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
+                  <ShieldAlert className="w-4 h-4" />
+                  Flagged
+                </Badge>
+              )}
+              {listing.status === "sold" && (
+                <Badge className="bg-foreground text-background border-0 shadow-sm py-1 px-3 text-sm tracking-wider">
+                  SOLD
+                </Badge>
+              )}
+            </div>
+
+            {/* Proof Code Display */}
+            {listing.verificationCode && (
+              <div className="absolute bottom-4 right-4 bg-background/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-border shadow-sm text-xs font-medium text-foreground flex items-center gap-2">
+                <Box className="w-3.5 h-3.5 text-muted-foreground" />
+                Code: <span className="font-mono bg-muted px-1 rounded">{listing.verificationCode}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Mock Gallery */}
+          <div className="grid grid-cols-4 gap-4">
+            <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border border-primary">
+              <img src={imageUrl} alt="Front" className="w-full h-full object-cover opacity-80" />
+            </div>
+            <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border flex items-center justify-center">
+              <span className="text-xs text-muted-foreground font-medium">Back</span>
+            </div>
+            <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border flex items-center justify-center">
+              <span className="text-xs text-muted-foreground font-medium">Tags</span>
+            </div>
+            {listing.proof?.motionVideo && (
+              <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border flex flex-col items-center justify-center gap-1">
+                <div className="w-6 h-6 rounded-full bg-background flex items-center justify-center shadow-sm">
+                  <div className="w-2 h-2 rounded-sm bg-foreground ml-0.5" style={{clipPath: "polygon(0 0, 0 100%, 100% 50%)"}} />
+                </div>
+                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Video</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Details */}
+        <div className="flex flex-col py-4">
+          <div className="mb-8">
+            <h2 className="text-lg font-medium text-muted-foreground mb-1 uppercase tracking-wider">{listing.brand}</h2>
+            <h1 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4 leading-tight">
+              {listing.title}
+            </h1>
+            <div className="flex items-end gap-3 mb-6">
+              <span className="text-3xl font-serif font-semibold text-foreground">${listing.price}</span>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-sm">
+              <Badge variant="outline" className="rounded-full px-3 font-medium bg-background">
+                Size: {listing.size}
+              </Badge>
+              <Badge variant="outline" className="rounded-full px-3 font-medium bg-background">
+                {listing.condition}
+              </Badge>
+              <Badge variant="outline" className="rounded-full px-3 font-medium bg-background text-muted-foreground">
+                {listing.category}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="h-px w-full bg-border mb-8"></div>
+
+          {/* Seller Context - The "Real Closets" difference */}
+          <div className="bg-secondary/5 rounded-3xl p-6 md:p-8 border border-secondary/10 mb-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-6 opacity-10">
+              <Sparkles className="w-24 h-24 text-secondary" />
+            </div>
+            
+            <div className="relative z-10">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-secondary/40 to-primary/20 flex items-center justify-center text-foreground font-serif text-xl border border-border shadow-sm">
+                  {listing.sellerName.charAt(0)}
+                </div>
+                <div>
+                  <p className="font-serif text-xl font-medium text-foreground">{listing.sellerName}'s Closet</p>
+                  <p className="text-sm text-muted-foreground flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" /> True secondhand seller
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-5">
+                <div>
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">The Story</h4>
+                  <p className="text-foreground leading-relaxed">"{listing.whySelling}"</p>
+                </div>
+                
+                <div>
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">History</h4>
+                  <div className="flex items-center gap-2 text-sm text-foreground bg-background/50 px-4 py-2.5 rounded-xl border border-border/50 inline-flex">
+                    <Clock className="w-4 h-4 text-muted-foreground" />
+                    <span>{listing.wornCount}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Trust & Authenticity Section */}
+          <div className="mb-10 space-y-4">
+            <h3 className="font-serif font-medium text-lg border-b border-border pb-2">Authenticity Checks</h3>
+            
+            {listing.trustSignals && listing.trustSignals.length > 0 ? (
+              <ul className="space-y-3">
+                {listing.trustSignals.map((signal, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-sm text-muted-foreground">
+                    <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                    <span className="mt-0.5">{signal}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground italic">No specific trust signals gathered yet.</p>
+            )}
+
+            {listing.riskFlags && listing.riskFlags.length > 0 && (
+              <div className="mt-4 p-4 bg-destructive/5 border border-destructive/20 rounded-xl space-y-2">
+                <div className="flex items-center gap-2 text-destructive font-medium text-sm">
+                  <ShieldAlert className="w-4 h-4" />
+                  Risk Flags Detected
+                </div>
+                <ul className="space-y-1">
+                  {listing.riskFlags.map((flag, idx) => (
+                    <li key={idx} className="text-sm text-destructive/80 flex items-start gap-2">
+                      <span className="w-1 h-1 rounded-full bg-destructive/50 mt-2 shrink-0" />
+                      {flag}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Action Area */}
+          <div className="mt-auto space-y-6">
+            <div className="flex gap-4">
+              <Button size="lg" className="flex-1 rounded-full text-base shadow-sm" disabled={listing.status !== "active" || listing.verificationStatus === "flagged"}>
+                <ShoppingBag className="w-5 h-5 mr-2" />
+                {listing.status === "sold" ? "Already Sold" : "Buy Now"}
+              </Button>
+            </div>
+
+            <p className="text-xs text-center text-muted-foreground">
+              Listed {formatDistanceToNow(new Date(listing.createdAt))} ago
+            </p>
+
+            {/* Moderation Controls (would normally be hidden behind admin role) */}
+            <div className="pt-8 border-t border-border mt-8">
+              <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Info className="w-4 h-4" />
+                Community Moderation Tools
+              </h4>
+              
+              <div className="space-y-4">
+                {listing.verificationStatus === "needs_review" && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleVerify("verified")}
+                      className="text-primary border-primary/20 hover:bg-primary/5 hover:text-primary rounded-full"
+                    >
+                      <Check className="w-4 h-4 mr-1" /> Approve
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleVerify("flagged")}
+                      className="text-destructive border-destructive/20 hover:bg-destructive/5 hover:text-destructive rounded-full"
+                    >
+                      <X className="w-4 h-4 mr-1" /> Flag as Fake
+                    </Button>
+                  </div>
+                )}
+                
+                <div className="flex flex-wrap gap-2">
+                  {listing.status === "active" ? (
+                    <Button variant="secondary" size="sm" onClick={() => handleUpdateStatus("sold")} className="rounded-full">
+                      Mark as Sold
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => handleUpdateStatus("active")} className="rounded-full">
+                      Reactivate Listing
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

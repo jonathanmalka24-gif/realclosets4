@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: listings
+    description: Closet listing operations
+  - name: trust
+    description: Trust and authenticity summaries
 paths:
   /healthz:
     get:
@@ -24,6 +28,122 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /listings:
+    get:
+      operationId: listListings
+      tags: [listings]
+      summary: List active closet listings
+      responses:
+        "200":
+          description: Listings returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Create a verified secondhand listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListingInput"
+      responses:
+        "201":
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "400":
+          description: Invalid listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /listings/{id}:
+    get:
+      operationId: getListing
+      tags: [listings]
+      summary: Get a single listing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Listing returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateListing
+      tags: [listings]
+      summary: Update a listing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingInput"
+      responses:
+        "200":
+          description: Listing updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /trust/closet-report:
+    get:
+      operationId: getClosetReport
+      tags: [trust]
+      summary: Get closet realism and trust metrics
+      responses:
+        "200":
+          description: Closet report returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosetReport"
+  /trust/activity:
+    get:
+      operationId: listTrustActivity
+      tags: [trust]
+      summary: Recent authenticity activity
+      responses:
+        "200":
+          description: Activity returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrustActivity"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +153,191 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+    ListingStatus:
+      type: string
+      enum: [draft, active, flagged, sold]
+    VerificationStatus:
+      type: string
+      enum: [needs_review, verified, flagged]
+    ProofSet:
+      type: object
+      properties:
+        frontPhoto:
+          type: string
+        backPhoto:
+          type: string
+        tagPhoto:
+          type: string
+        motionVideo:
+          type: string
+        codeIncluded:
+          type: boolean
+      required:
+        - frontPhoto
+        - backPhoto
+        - tagPhoto
+        - motionVideo
+        - codeIncluded
+    Listing:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        brand:
+          type: string
+        size:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        condition:
+          type: string
+        sellerName:
+          type: string
+        whySelling:
+          type: string
+        wornCount:
+          type: string
+        verificationCode:
+          type: string
+        verificationStatus:
+          $ref: "#/components/schemas/VerificationStatus"
+        status:
+          $ref: "#/components/schemas/ListingStatus"
+        proof:
+          $ref: "#/components/schemas/ProofSet"
+        trustSignals:
+          type: array
+          items:
+            type: string
+        riskFlags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - brand
+        - size
+        - category
+        - price
+        - condition
+        - sellerName
+        - whySelling
+        - wornCount
+        - verificationCode
+        - verificationStatus
+        - status
+        - proof
+        - trustSignals
+        - riskFlags
+        - createdAt
+    CreateListingInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 2
+        brand:
+          type: string
+          minLength: 1
+        size:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        price:
+          type: number
+          minimum: 1
+        condition:
+          type: string
+          minLength: 1
+        sellerName:
+          type: string
+          minLength: 1
+        whySelling:
+          type: string
+          minLength: 8
+        wornCount:
+          type: string
+          minLength: 1
+        proof:
+          $ref: "#/components/schemas/ProofSet"
+      required:
+        - title
+        - brand
+        - size
+        - category
+        - price
+        - condition
+        - sellerName
+        - whySelling
+        - wornCount
+        - proof
+    UpdateListingInput:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ListingStatus"
+        verificationStatus:
+          $ref: "#/components/schemas/VerificationStatus"
+    ClosetReport:
+      type: object
+      properties:
+        activeListings:
+          type: number
+        listingLimit:
+          type: number
+        trustScore:
+          type: number
+        verifiedListings:
+          type: number
+        flaggedListings:
+          type: number
+        closetRealism:
+          type: string
+        cooldownNotice:
+          type: string
+        strongestSignals:
+          type: array
+          items:
+            type: string
+      required:
+        - activeListings
+        - listingLimit
+        - trustScore
+        - verifiedListings
+        - flaggedListings
+        - closetRealism
+        - cooldownNotice
+        - strongestSignals
+    TrustActivity:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+          enum: [positive, neutral, warning]
+        createdAt:
+          type: string
+      required:
+        - id
+        - message
+        - severity
+        - createdAt

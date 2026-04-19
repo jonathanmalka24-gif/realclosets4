@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ClosetReport,
+  CreateListingInput,
+  ErrorResponse,
+  HealthStatus,
+  Listing,
+  TrustActivity,
+  UpdateListingInput,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +103,491 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List active closet listings
+ */
+export const getListListingsUrl = () => {
+  return `/api/listings`;
+};
+
+export const listListings = async (
+  options?: RequestInit,
+): Promise<Listing[]> => {
+  return customFetch<Listing[]>(getListListingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListListingsQueryKey = () => {
+  return [`/api/listings`] as const;
+};
+
+export const getListListingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listListings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listListings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListListingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listListings>>> = ({
+    signal,
+  }) => listListings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listListings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListListingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listListings>>
+>;
+export type ListListingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List active closet listings
+ */
+
+export function useListListings<
+  TData = Awaited<ReturnType<typeof listListings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listListings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListListingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a verified secondhand listing
+ */
+export const getCreateListingUrl = () => {
+  return `/api/listings`;
+};
+
+export const createListing = async (
+  createListingInput: CreateListingInput,
+  options?: RequestInit,
+): Promise<Listing> => {
+  return customFetch<Listing>(getCreateListingUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createListingInput),
+  });
+};
+
+export const getCreateListingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createListing>>,
+    TError,
+    { data: BodyType<CreateListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createListing>>,
+  TError,
+  { data: BodyType<CreateListingInput> },
+  TContext
+> => {
+  const mutationKey = ["createListing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createListing>>,
+    { data: BodyType<CreateListingInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createListing(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateListingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createListing>>
+>;
+export type CreateListingMutationBody = BodyType<CreateListingInput>;
+export type CreateListingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a verified secondhand listing
+ */
+export const useCreateListing = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createListing>>,
+    TError,
+    { data: BodyType<CreateListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createListing>>,
+  TError,
+  { data: BodyType<CreateListingInput> },
+  TContext
+> => {
+  return useMutation(getCreateListingMutationOptions(options));
+};
+
+/**
+ * @summary Get a single listing
+ */
+export const getGetListingUrl = (id: string) => {
+  return `/api/listings/${id}`;
+};
+
+export const getListing = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Listing> => {
+  return customFetch<Listing>(getGetListingUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetListingQueryKey = (id: string) => {
+  return [`/api/listings/${id}`] as const;
+};
+
+export const getGetListingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getListing>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getListing>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetListingQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getListing>>> = ({
+    signal,
+  }) => getListing(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getListing>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetListingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getListing>>
+>;
+export type GetListingQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a single listing
+ */
+
+export function useGetListing<
+  TData = Awaited<ReturnType<typeof getListing>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getListing>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetListingQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update a listing
+ */
+export const getUpdateListingUrl = (id: string) => {
+  return `/api/listings/${id}`;
+};
+
+export const updateListing = async (
+  id: string,
+  updateListingInput: UpdateListingInput,
+  options?: RequestInit,
+): Promise<Listing> => {
+  return customFetch<Listing>(getUpdateListingUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateListingInput),
+  });
+};
+
+export const getUpdateListingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateListing>>,
+    TError,
+    { id: string; data: BodyType<UpdateListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateListing>>,
+  TError,
+  { id: string; data: BodyType<UpdateListingInput> },
+  TContext
+> => {
+  const mutationKey = ["updateListing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateListing>>,
+    { id: string; data: BodyType<UpdateListingInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateListing(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateListingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateListing>>
+>;
+export type UpdateListingMutationBody = BodyType<UpdateListingInput>;
+export type UpdateListingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a listing
+ */
+export const useUpdateListing = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateListing>>,
+    TError,
+    { id: string; data: BodyType<UpdateListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateListing>>,
+  TError,
+  { id: string; data: BodyType<UpdateListingInput> },
+  TContext
+> => {
+  return useMutation(getUpdateListingMutationOptions(options));
+};
+
+/**
+ * @summary Get closet realism and trust metrics
+ */
+export const getGetClosetReportUrl = () => {
+  return `/api/trust/closet-report`;
+};
+
+export const getClosetReport = async (
+  options?: RequestInit,
+): Promise<ClosetReport> => {
+  return customFetch<ClosetReport>(getGetClosetReportUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetClosetReportQueryKey = () => {
+  return [`/api/trust/closet-report`] as const;
+};
+
+export const getGetClosetReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getClosetReport>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getClosetReport>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetClosetReportQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getClosetReport>>> = ({
+    signal,
+  }) => getClosetReport({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getClosetReport>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetClosetReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getClosetReport>>
+>;
+export type GetClosetReportQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get closet realism and trust metrics
+ */
+
+export function useGetClosetReport<
+  TData = Awaited<ReturnType<typeof getClosetReport>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getClosetReport>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetClosetReportQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Recent authenticity activity
+ */
+export const getListTrustActivityUrl = () => {
+  return `/api/trust/activity`;
+};
+
+export const listTrustActivity = async (
+  options?: RequestInit,
+): Promise<TrustActivity[]> => {
+  return customFetch<TrustActivity[]>(getListTrustActivityUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTrustActivityQueryKey = () => {
+  return [`/api/trust/activity`] as const;
+};
+
+export const getListTrustActivityQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTrustActivity>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTrustActivity>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTrustActivityQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTrustActivity>>
+  > = ({ signal }) => listTrustActivity({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTrustActivity>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTrustActivityQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTrustActivity>>
+>;
+export type ListTrustActivityQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recent authenticity activity
+ */
+
+export function useListTrustActivity<
+  TData = Awaited<ReturnType<typeof listTrustActivity>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTrustActivity>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTrustActivityQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

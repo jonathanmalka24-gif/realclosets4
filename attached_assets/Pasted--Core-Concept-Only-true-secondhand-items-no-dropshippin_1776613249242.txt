@@ -1,0 +1,126 @@
+🔒 Core Concept
+
+* Only true secondhand items (no dropshipping, no bulk reselling)
+* Position as: “real closets, not stores”
+* Focus on authenticity over volume
+
+⸻
+
+📸 Listing Requirements (Proof of Ownership)
+
+* Must upload:
+    * Front photo
+    * Back photo
+    * Tag photo
+* Require in-app camera capture (limit or block camera roll uploads)
+* Require a short video (2–3 seconds flipping/moving item)
+* Optional:
+    * Mirror/self-worn photo for certain items
+
+⸻
+
+🧾 Dynamic Verification System
+
+* App generates a random code/phrase per listing
+    * User must include it in the photo (paper or device)
+* Prevents:
+    * Reused images
+    * Stolen photos
+    * Bulk fake listings
+
+⸻
+
+🤖 AI Moderation (Multi-layered)
+
+* Detect:
+    * Duplicate or near-duplicate images
+    * Same tag reused across listings
+    * Similar backgrounds/items repeatedly
+* Behavior analysis:
+    * Too many similar items (same brand/style/size)
+    * Inconsistent sizing patterns
+    * High-frequency posting over time
+* Flag and throttle suspicious accounts
+
+⸻
+
+📦 Listing Limits (Anti-Reseller Mechanics)
+
+* Cap total active listings (e.g. 10–20 max)
+* NOT per day—focus on inventory size
+* Add cooldowns between similar item uploads
+* Gradually unlock more listings over time (trust-based)
+
+⸻
+
+👤 Trust & Reputation System
+
+* New sellers:
+    * Strict verification required (codes, video, etc.)
+* Trusted sellers:
+    * Reduced friction (less frequent verification)
+* Trust score based on:
+    * Consistency of items
+    * Selling behavior
+    * Buyer feedback
+
+⸻
+
+🧠 “Closet Realism” System
+
+* AI evaluates if a profile looks like a real person’s closet:
+    * Consistent style/brands → good
+    * Random bulk inventory → suspicious
+* Detect unnatural patterns:
+    * Too many identical items
+    * Too many sizes
+    * Repetitive listings
+
+⸻
+
+🛑 Anti-Gaming Protections
+
+* Prevent duplicate listings of same item
+* Flag repeated tag usage
+* Detect minor image edits (crop, rotate, filters)
+* Limit or block multi-account abuse (if detectable)
+* Penalize:
+    * Listing spam
+    * Reused verification codes
+
+⸻
+
+💬 Humanizing Features (Differentiator)
+
+* Require or encourage:
+    * “Why I’m selling this”
+    * “How often I wore it”
+* Let buyers:
+    * Follow sellers (like social profiles)
+* Emphasize:
+    * People > products
+
+⸻
+
+🎯 Positioning / Branding
+
+* “Everything comes from someone’s actual closet”
+* “No resellers. No stores. Just real people.”
+* Anti-Depop / anti-marketplace feel
+* More personal than Poshmark or Mercari
+
+⸻
+
+🧩 Key Philosophy (Most Important)
+
+* Don’t rely on rules alone
+* Build a system that makes reselling hard and normal users easy
+* Add friction where it hurts resellers, not casual users
+
+⸻
+
+If you want next steps, I can turn this into:
+
+* ￼ a simple MVP plan (what to build first)
+* ￼ app name ideas + branding
+* or ￼ a step-by-step user flow (exact screens and features)

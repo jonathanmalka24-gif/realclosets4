@@ -14,3 +14,159 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List active closet listings
+ */
+export const ListListingsResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  category: zod.string(),
+  price: zod.number(),
+  condition: zod.string(),
+  sellerName: zod.string(),
+  whySelling: zod.string(),
+  wornCount: zod.string(),
+  verificationCode: zod.string(),
+  verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+  status: zod.enum(["draft", "active", "flagged", "sold"]),
+  proof: zod.object({
+    frontPhoto: zod.string(),
+    backPhoto: zod.string(),
+    tagPhoto: zod.string(),
+    motionVideo: zod.string(),
+    codeIncluded: zod.boolean(),
+  }),
+  trustSignals: zod.array(zod.string()),
+  riskFlags: zod.array(zod.string()),
+  createdAt: zod.string(),
+});
+export const ListListingsResponse = zod.array(ListListingsResponseItem);
+
+/**
+ * @summary Create a verified secondhand listing
+ */
+export const createListingBodyTitleMin = 2;
+
+export const createListingBodyWhySellingMin = 8;
+
+export const CreateListingBody = zod.object({
+  title: zod.string().min(createListingBodyTitleMin),
+  brand: zod.string().min(1),
+  size: zod.string().min(1),
+  category: zod.string().min(1),
+  price: zod.number().min(1),
+  condition: zod.string().min(1),
+  sellerName: zod.string().min(1),
+  whySelling: zod.string().min(createListingBodyWhySellingMin),
+  wornCount: zod.string().min(1),
+  proof: zod.object({
+    frontPhoto: zod.string(),
+    backPhoto: zod.string(),
+    tagPhoto: zod.string(),
+    motionVideo: zod.string(),
+    codeIncluded: zod.boolean(),
+  }),
+});
+
+/**
+ * @summary Get a single listing
+ */
+export const GetListingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetListingResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  category: zod.string(),
+  price: zod.number(),
+  condition: zod.string(),
+  sellerName: zod.string(),
+  whySelling: zod.string(),
+  wornCount: zod.string(),
+  verificationCode: zod.string(),
+  verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+  status: zod.enum(["draft", "active", "flagged", "sold"]),
+  proof: zod.object({
+    frontPhoto: zod.string(),
+    backPhoto: zod.string(),
+    tagPhoto: zod.string(),
+    motionVideo: zod.string(),
+    codeIncluded: zod.boolean(),
+  }),
+  trustSignals: zod.array(zod.string()),
+  riskFlags: zod.array(zod.string()),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Update a listing
+ */
+export const UpdateListingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateListingBody = zod.object({
+  status: zod.enum(["draft", "active", "flagged", "sold"]).optional(),
+  verificationStatus: zod
+    .enum(["needs_review", "verified", "flagged"])
+    .optional(),
+});
+
+export const UpdateListingResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  category: zod.string(),
+  price: zod.number(),
+  condition: zod.string(),
+  sellerName: zod.string(),
+  whySelling: zod.string(),
+  wornCount: zod.string(),
+  verificationCode: zod.string(),
+  verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+  status: zod.enum(["draft", "active", "flagged", "sold"]),
+  proof: zod.object({
+    frontPhoto: zod.string(),
+    backPhoto: zod.string(),
+    tagPhoto: zod.string(),
+    motionVideo: zod.string(),
+    codeIncluded: zod.boolean(),
+  }),
+  trustSignals: zod.array(zod.string()),
+  riskFlags: zod.array(zod.string()),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Get closet realism and trust metrics
+ */
+export const GetClosetReportResponse = zod.object({
+  activeListings: zod.number(),
+  listingLimit: zod.number(),
+  trustScore: zod.number(),
+  verifiedListings: zod.number(),
+  flaggedListings: zod.number(),
+  closetRealism: zod.string(),
+  cooldownNotice: zod.string(),
+  strongestSignals: zod.array(zod.string()),
+});
+
+/**
+ * @summary Recent authenticity activity
+ */
+export const ListTrustActivityResponseItem = zod.object({
+  id: zod.string(),
+  message: zod.string(),
+  severity: zod.enum(["positive", "neutral", "warning"]),
+  createdAt: zod.string(),
+});
+export const ListTrustActivityResponse = zod.array(
+  ListTrustActivityResponseItem,
+);

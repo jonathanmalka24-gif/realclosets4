@@ -8,3 +8,107 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  message: string;
+}
+
+export type ListingStatus = (typeof ListingStatus)[keyof typeof ListingStatus];
+
+export const ListingStatus = {
+  draft: "draft",
+  active: "active",
+  flagged: "flagged",
+  sold: "sold",
+} as const;
+
+export type VerificationStatus =
+  (typeof VerificationStatus)[keyof typeof VerificationStatus];
+
+export const VerificationStatus = {
+  needs_review: "needs_review",
+  verified: "verified",
+  flagged: "flagged",
+} as const;
+
+export interface ProofSet {
+  frontPhoto: string;
+  backPhoto: string;
+  tagPhoto: string;
+  motionVideo: string;
+  codeIncluded: boolean;
+}
+
+export interface Listing {
+  id: string;
+  title: string;
+  brand: string;
+  size: string;
+  category: string;
+  price: number;
+  condition: string;
+  sellerName: string;
+  whySelling: string;
+  wornCount: string;
+  verificationCode: string;
+  verificationStatus: VerificationStatus;
+  status: ListingStatus;
+  proof: ProofSet;
+  trustSignals: string[];
+  riskFlags: string[];
+  createdAt: string;
+}
+
+export interface CreateListingInput {
+  /** @minLength 2 */
+  title: string;
+  /** @minLength 1 */
+  brand: string;
+  /** @minLength 1 */
+  size: string;
+  /** @minLength 1 */
+  category: string;
+  /** @minimum 1 */
+  price: number;
+  /** @minLength 1 */
+  condition: string;
+  /** @minLength 1 */
+  sellerName: string;
+  /** @minLength 8 */
+  whySelling: string;
+  /** @minLength 1 */
+  wornCount: string;
+  proof: ProofSet;
+}
+
+export interface UpdateListingInput {
+  status?: ListingStatus;
+  verificationStatus?: VerificationStatus;
+}
+
+export interface ClosetReport {
+  activeListings: number;
+  listingLimit: number;
+  trustScore: number;
+  verifiedListings: number;
+  flaggedListings: number;
+  closetRealism: string;
+  cooldownNotice: string;
+  strongestSignals: string[];
+}
+
+export type TrustActivitySeverity =
+  (typeof TrustActivitySeverity)[keyof typeof TrustActivitySeverity];
+
+export const TrustActivitySeverity = {
+  positive: "positive",
+  neutral: "neutral",
+  warning: "warning",
+} as const;
+
+export interface TrustActivity {
+  id: string;
+  message: string;
+  severity: TrustActivitySeverity;
+  createdAt: string;
+}

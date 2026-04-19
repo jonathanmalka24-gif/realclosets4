@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. The main user-facing app is Real Closets, a marketplace MVP for true secondhand clothing focused on authenticity, proof of ownership, and anti-reseller trust signals.
 
 ## Stack
 
@@ -10,11 +10,24 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **Frontend**: React + Vite + Tailwind CSS (`artifacts/real-closets`)
+- **API framework**: Express 5 (`artifacts/api-server`)
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+
+## Product Notes
+
+Real Closets positions itself as “real closets, not stores.” The MVP supports:
+
+- Browsing active secondhand listings
+- Creating listings with front, back, tag, and short motion proof requirements
+- Dynamic ownership verification codes per listing
+- Trust and closet-realism reporting
+- Listing-level verification states: needs review, verified, flagged
+- Inventory-size based anti-reseller mechanics through active listing limits
+- Humanizing seller context such as why the seller is selling and how often the item was worn
 
 ## Key Commands
 
@@ -23,5 +36,13 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/real-closets run dev` — run Real Closets frontend locally
+
+## Key Files
+
+- `lib/api-spec/openapi.yaml` — API contract for listings and trust endpoints
+- `lib/db/src/schema/listings.ts` — Drizzle schema for closet listings
+- `artifacts/api-server/src/routes/listings.ts` — listing CRUD, seed data, trust report, and activity endpoints
+- `artifacts/real-closets/src/App.tsx` — Real Closets frontend entry and routes
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
