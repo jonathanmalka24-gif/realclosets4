@@ -15,6 +15,8 @@ export type Category = "tops" | "bottoms" | "outerwear" | "dresses" | "shoes" | 
 
 export interface ClosetPreferences {
   displayName: string;
+  description: string;
+  profilePicture: string;
   favoriteBrands: string[];
   styles: StyleVibe[];
   favoriteCategories: Category[];
@@ -30,6 +32,8 @@ const STORAGE_KEY = "realclosets-preferences";
 
 export const DEFAULT_PREFERENCES: ClosetPreferences = {
   displayName: "",
+  description: "",
+  profilePicture: "",
   favoriteBrands: [],
   styles: [],
   favoriteCategories: [],

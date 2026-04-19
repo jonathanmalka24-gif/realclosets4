@@ -113,6 +113,36 @@ export const sellersTable = pgTable("sellers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const tradeStatusEnum = pgEnum("trade_status", [
+  "pending",
+  "accepted",
+  "declined",
+  "cancelled",
+  "shipped",
+  "completed",
+]);
+
+export const tradesTable = pgTable("trades", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  fromUser: text("from_user").notNull(),
+  toUser: text("to_user").notNull(),
+  offeredListingId: uuid("offered_listing_id")
+    .notNull()
+    .references(() => listingsTable.id, { onDelete: "cascade" }),
+  requestedListingId: uuid("requested_listing_id")
+    .notNull()
+    .references(() => listingsTable.id, { onDelete: "cascade" }),
+  message: text("message").notNull().default(""),
+  shippingPriceFrom: doublePrecision("shipping_price_from").notNull().default(8),
+  shippingPriceTo: doublePrecision("shipping_price_to").notNull().default(8),
+  status: tradeStatusEnum("status").notNull().default("pending"),
+  fromShippingPaidAt: timestamp("from_shipping_paid_at", { withTimezone: true }),
+  toShippingPaidAt: timestamp("to_shipping_paid_at", { withTimezone: true }),
+  fromShippedAt: timestamp("from_shipped_at", { withTimezone: true }),
+  toShippedAt: timestamp("to_shipped_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertListingSchema = createInsertSchema(listingsTable).omit({
   id: true,
   createdAt: true,
@@ -149,3 +179,4 @@ export type Offer = typeof offersTable.$inferSelect;
 export type InsertSellerFollow = z.infer<typeof insertSellerFollowSchema>;
 export type SellerFollow = typeof sellerFollowsTable.$inferSelect;
 export type Seller = typeof sellersTable.$inferSelect;
+export type Trade = typeof tradesTable.$inferSelect;

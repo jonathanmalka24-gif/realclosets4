@@ -184,6 +184,61 @@ export interface SellerProfile {
   listings: Listing[];
 }
 
+export type TradeStatus = (typeof TradeStatus)[keyof typeof TradeStatus];
+
+export const TradeStatus = {
+  pending: "pending",
+  accepted: "accepted",
+  declined: "declined",
+  cancelled: "cancelled",
+  shipped: "shipped",
+  completed: "completed",
+} as const;
+
+export interface Trade {
+  id: string;
+  fromUser: string;
+  toUser: string;
+  offeredListingId: string;
+  requestedListingId: string;
+  offeredListing?: Listing;
+  requestedListing?: Listing;
+  message: string;
+  shippingPriceFrom: number;
+  shippingPriceTo: number;
+  status: TradeStatus;
+  fromShippingPaid: boolean;
+  toShippingPaid: boolean;
+  fromShipped: boolean;
+  toShipped: boolean;
+  createdAt: string;
+}
+
+export interface CreateTradeInput {
+  /** @minLength 1 */
+  fromUser: string;
+  offeredListingId: string;
+  requestedListingId: string;
+  message?: string;
+}
+
+export type UpdateTradeInputAction =
+  (typeof UpdateTradeInputAction)[keyof typeof UpdateTradeInputAction];
+
+export const UpdateTradeInputAction = {
+  accept: "accept",
+  decline: "decline",
+  cancel: "cancel",
+  pay_shipping: "pay_shipping",
+  mark_shipped: "mark_shipped",
+} as const;
+
+export interface UpdateTradeInput {
+  /** @minLength 1 */
+  actorName: string;
+  action: UpdateTradeInputAction;
+}
+
 export interface SellerVerification {
   name: string;
   verificationCode: string;
@@ -191,3 +246,7 @@ export interface SellerVerification {
   isVerifiedSeller: boolean;
   salesUntilVerified: number;
 }
+
+export type ListTradesParams = {
+  user: string;
+};

@@ -23,15 +23,19 @@ import type {
   CreateListingInput,
   CreateOfferInput,
   CreateSavedSearchInput,
+  CreateTradeInput,
   ErrorResponse,
   HealthStatus,
+  ListTradesParams,
   Listing,
   Offer,
   SavedSearch,
   SellerProfile,
   SellerVerification,
+  Trade,
   TrustActivity,
   UpdateListingInput,
+  UpdateTradeInput,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -1184,6 +1188,273 @@ export const useBoostListing = <
   TContext
 > => {
   return useMutation(getBoostListingMutationOptions(options));
+};
+
+/**
+ * @summary List trades for a user
+ */
+export const getListTradesUrl = (params: ListTradesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/trades?${stringifiedParams}`
+    : `/api/trades`;
+};
+
+export const listTrades = async (
+  params: ListTradesParams,
+  options?: RequestInit,
+): Promise<Trade[]> => {
+  return customFetch<Trade[]>(getListTradesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTradesQueryKey = (params?: ListTradesParams) => {
+  return [`/api/trades`, ...(params ? [params] : [])] as const;
+};
+
+export const getListTradesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTrades>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListTradesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listTrades>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTradesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTrades>>> = ({
+    signal,
+  }) => listTrades(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTrades>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTradesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTrades>>
+>;
+export type ListTradesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List trades for a user
+ */
+
+export function useListTrades<
+  TData = Awaited<ReturnType<typeof listTrades>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListTradesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listTrades>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTradesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Propose a trade
+ */
+export const getCreateTradeUrl = () => {
+  return `/api/trades`;
+};
+
+export const createTrade = async (
+  createTradeInput: CreateTradeInput,
+  options?: RequestInit,
+): Promise<Trade> => {
+  return customFetch<Trade>(getCreateTradeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTradeInput),
+  });
+};
+
+export const getCreateTradeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTrade>>,
+    TError,
+    { data: BodyType<CreateTradeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTrade>>,
+  TError,
+  { data: BodyType<CreateTradeInput> },
+  TContext
+> => {
+  const mutationKey = ["createTrade"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTrade>>,
+    { data: BodyType<CreateTradeInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTrade(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTradeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTrade>>
+>;
+export type CreateTradeMutationBody = BodyType<CreateTradeInput>;
+export type CreateTradeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Propose a trade
+ */
+export const useCreateTrade = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTrade>>,
+    TError,
+    { data: BodyType<CreateTradeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTrade>>,
+  TError,
+  { data: BodyType<CreateTradeInput> },
+  TContext
+> => {
+  return useMutation(getCreateTradeMutationOptions(options));
+};
+
+/**
+ * @summary Update a trade (accept, decline, pay shipping, mark shipped)
+ */
+export const getUpdateTradeUrl = (id: string) => {
+  return `/api/trades/${id}`;
+};
+
+export const updateTrade = async (
+  id: string,
+  updateTradeInput: UpdateTradeInput,
+  options?: RequestInit,
+): Promise<Trade> => {
+  return customFetch<Trade>(getUpdateTradeUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateTradeInput),
+  });
+};
+
+export const getUpdateTradeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrade>>,
+    TError,
+    { id: string; data: BodyType<UpdateTradeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTrade>>,
+  TError,
+  { id: string; data: BodyType<UpdateTradeInput> },
+  TContext
+> => {
+  const mutationKey = ["updateTrade"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTrade>>,
+    { id: string; data: BodyType<UpdateTradeInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateTrade(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTradeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTrade>>
+>;
+export type UpdateTradeMutationBody = BodyType<UpdateTradeInput>;
+export type UpdateTradeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a trade (accept, decline, pay shipping, mark shipped)
+ */
+export const useUpdateTrade = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrade>>,
+    TError,
+    { id: string; data: BodyType<UpdateTradeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTrade>>,
+  TError,
+  { id: string; data: BodyType<UpdateTradeInput> },
+  TContext
+> => {
+  return useMutation(getUpdateTradeMutationOptions(options));
 };
 
 /**

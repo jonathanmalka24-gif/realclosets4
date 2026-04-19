@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { OfferDialog } from "@/components/offer-dialog";
+import { TradeDialog } from "@/components/trade-dialog";
 import { FollowButton } from "@/components/follow-button";
 import { useQueryClient } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
@@ -24,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { 
   ArrowLeft, ShieldCheck, ShieldAlert, Clock, Info, Check, X,
-  ShoppingBag, Sparkles, MapPin, Tag, Box, Camera, Video, Rocket, Loader2
+  ShoppingBag, Sparkles, MapPin, Tag, Box, Camera, Video, Rocket, Loader2, ArrowLeftRight
 } from "lucide-react";
 
 export default function ListingDetail() {
@@ -391,6 +392,23 @@ export default function ListingDetail() {
                   Make Offer
                 </Button>
               </OfferDialog>
+              <TradeDialog
+                requestedListingId={listing.id}
+                requestedListingTitle={listing.title}
+                sellerName={listing.sellerName}
+                disabled={listing.status !== "active"}
+              >
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full text-base"
+                  disabled={listing.status !== "active"}
+                  data-testid="button-open-trade-dialog"
+                >
+                  <ArrowLeftRight className="w-5 h-5 mr-2" />
+                  Trade
+                </Button>
+              </TradeDialog>
             </div>
 
             <div className="rounded-2xl border border-border/60 bg-secondary/5 p-4">

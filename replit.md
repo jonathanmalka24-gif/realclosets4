@@ -21,7 +21,9 @@ pnpm workspace monorepo using TypeScript. The main user-facing app is Real Close
 
 Real Closets positions itself as “real closets, not stores.” The MVP supports:
 
-- First-visit onboarding wizard at `/welcome` (5 steps: closet name, favorite brands, style vibe, sizes for tops/bottoms/shoes, favorite categories). Preferences are saved to localStorage under `realclosets-preferences` and shown on the Account page with an Edit button that re-opens the wizard. Users can skip and finish later.
+- Required onboarding wizard at `/welcome` (6 steps: closet name + profile picture, closet bio/description, favorite brands, style vibe, sizes for tops/bottoms/shoes, favorite categories). Display name and a description of at least 10 characters are required to finish — no skip option. Preferences are saved to localStorage under `realclosets-preferences`; profile picture is stored as a data URL (max 1.5 MB). Account page renders the avatar + bio.
+- Closet trades feature: bottom nav `Trades` tab + `/trades` page (inbox/outbox). From any listing detail page, users can open a trade dialog and offer one of their own active listings. Lifecycle: pending → accepted → both pay $8 shipping → both mark shipped → completed (both listings auto-marked sold inside a single DB transaction with row lock for concurrency safety). Backend in `artifacts/api-server/src/routes/trades.ts`, schema `tradesTable` in `lib/db/src/schema/listings.ts`, OpenAPI in `lib/api-spec/openapi.yaml`. Identity is currently client-supplied (consistent with all other endpoints in this prototype — no auth layer yet).
+- Bottom nav order: For You, List, Trades, My Shop, Account (Shop renamed to "My Shop").
 - Buyer-focused For You home feed with recommendations from saved searches, recent searches, and purchase history
 - Dedicated bottom navigation tab for listing an item
 - Browsing active secondhand listings

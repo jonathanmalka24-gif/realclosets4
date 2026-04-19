@@ -4,7 +4,8 @@ import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Check, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Sparkles, Camera, Upload } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import {
   BOTTOM_SIZES,
   CATEGORY_OPTIONS,
@@ -22,7 +23,18 @@ import {
   type StyleVibe,
 } from "@/lib/preferences";
 
-const STEPS = ["You", "Brands", "Style", "Sizes", "Closet"] as const;
+const STEPS = ["You", "Closet bio", "Brands", "Style", "Sizes", "Closet"] as const;
+
+const MAX_AVATAR_BYTES = 1_500_000;
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -78,8 +90,27 @@ export default function Welcome() {
 
   const canAdvance = useMemo(() => {
     if (step === 0) return prefs.displayName.trim().length >= 2;
+    if (step === 1) return prefs.description.trim().length >= 10;
     return true;
-  }, [step, prefs.displayName]);
+  }, [step, prefs.displayName, prefs.description]);
+
+  const handleAvatarChange = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_AVATAR_BYTES) {
+      toast({
+        title: "Image too large",
+        description: "Please choose a profile picture under 1.5 MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      update("profilePicture", dataUrl);
+    } catch {
+      toast({ title: "Could not load image", variant: "destructive" });
+    }
+  };
 
   const next = () => {
     if (step < STEPS.length - 1) {
@@ -88,6 +119,7 @@ export default function Welcome() {
       const finalPrefs: ClosetPreferences = {
         ...prefs,
         displayName: prefs.displayName.trim(),
+        description: prefs.description.trim(),
         completedAt: new Date().toISOString(),
       };
       savePreferences(finalPrefs);
@@ -105,11 +137,6 @@ export default function Welcome() {
     if (step > 0) setStep(step - 1);
   };
 
-  const skip = () => {
-    savePreferences({ ...prefs, completedAt: new Date().toISOString() });
-    setLocation("/");
-  };
-
   return (
     <Layout>
       <div className="mx-auto max-w-2xl">
@@ -117,16 +144,6 @@ export default function Welcome() {
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
             {isEditing ? "Edit preferences" : "Welcome"} · Step {step + 1} of {STEPS.length}
           </p>
-          {!isEditing && (
-            <button
-              type="button"
-              onClick={skip}
-              className="text-xs font-medium text-muted-foreground underline hover:text-foreground"
-              data-testid="link-skip-onboarding"
-            >
-              Skip for now
-            </button>
-          )}
         </div>
 
         <div className="mb-8 flex gap-1.5">
@@ -162,10 +179,76 @@ export default function Welcome() {
                 data-testid="input-display-name"
                 autoFocus
               />
+
+              <div className="pt-2">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Profile picture (optional)
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+                    {prefs.profilePicture ? (
+                      <img src={prefs.profilePicture} alt="Avatar" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center text-muted-foreground">
+                        <Camera className="h-6 w-6" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="avatar-upload"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+                    >
+                      <Upload className="h-4 w-4" />
+                      {prefs.profilePicture ? "Replace photo" : "Upload photo"}
+                    </label>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      data-testid="input-profile-picture"
+                      onChange={(e) => void handleAvatarChange(e.target.files?.[0])}
+                    />
+                    {prefs.profilePicture && (
+                      <button
+                        type="button"
+                        onClick={() => update("profilePicture", "")}
+                        className="text-xs text-muted-foreground underline self-start"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
             </>
           )}
 
           {step === 1 && (
+            <>
+              <div>
+                <h1 className="font-serif text-2xl font-medium md:text-3xl">Tell buyers about your closet</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  A short bio so people know who they're trading and buying from. At least a sentence or two.
+                </p>
+              </div>
+              <Textarea
+                value={prefs.description}
+                onChange={(e) => update("description", e.target.value)}
+                placeholder="I curate vintage workwear and 90s designer. Everything is washed, steamed, and ready to wear when it ships."
+                rows={5}
+                className="rounded-xl text-base"
+                data-testid="textarea-closet-description"
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground">
+                {prefs.description.trim().length} characters · minimum 10
+              </p>
+            </>
+          )}
+
+          {step === 2 && (
             <>
               <div>
                 <h1 className="font-serif text-2xl font-medium md:text-3xl">Pick your favorite brands</h1>
@@ -190,7 +273,7 @@ export default function Welcome() {
             </>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <>
               <div>
                 <h1 className="font-serif text-2xl font-medium md:text-3xl">What's your vibe?</h1>
@@ -212,7 +295,7 @@ export default function Welcome() {
             </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <>
               <div>
                 <h1 className="font-serif text-2xl font-medium md:text-3xl">Save your sizes</h1>
@@ -267,7 +350,7 @@ export default function Welcome() {
             </>
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <>
               <div>
                 <h1 className="font-serif text-2xl font-medium md:text-3xl">What are you hunting for?</h1>

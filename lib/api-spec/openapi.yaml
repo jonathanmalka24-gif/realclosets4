@@ -324,6 +324,97 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /trades:
+    get:
+      operationId: listTrades
+      tags: [trades]
+      summary: List trades for a user
+      parameters:
+        - in: query
+          name: user
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trades returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+    post:
+      operationId: createTrade
+      tags: [trades]
+      summary: Propose a trade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTradeInput"
+      responses:
+        "201":
+          description: Trade created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "400":
+          description: Invalid trade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /trades/{id}:
+    patch:
+      operationId: updateTrade
+      tags: [trades]
+      summary: Update a trade (accept, decline, pay shipping, mark shipped)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTradeInput"
+      responses:
+        "200":
+          description: Trade updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "400":
+          description: Invalid action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Trade not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /sellers/{name}/verification:
     get:
       operationId: getSellerVerification
@@ -756,6 +847,82 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Listing"
+    TradeStatus:
+      type: string
+      enum: [pending, accepted, declined, cancelled, shipped, completed]
+    Trade:
+      type: object
+      required:
+        - id
+        - fromUser
+        - toUser
+        - offeredListingId
+        - requestedListingId
+        - message
+        - shippingPriceFrom
+        - shippingPriceTo
+        - status
+        - fromShippingPaid
+        - toShippingPaid
+        - fromShipped
+        - toShipped
+        - createdAt
+      properties:
+        id:
+          type: string
+        fromUser:
+          type: string
+        toUser:
+          type: string
+        offeredListingId:
+          type: string
+        requestedListingId:
+          type: string
+        offeredListing:
+          $ref: "#/components/schemas/Listing"
+        requestedListing:
+          $ref: "#/components/schemas/Listing"
+        message:
+          type: string
+        shippingPriceFrom:
+          type: number
+        shippingPriceTo:
+          type: number
+        status:
+          $ref: "#/components/schemas/TradeStatus"
+        fromShippingPaid:
+          type: boolean
+        toShippingPaid:
+          type: boolean
+        fromShipped:
+          type: boolean
+        toShipped:
+          type: boolean
+        createdAt:
+          type: string
+    CreateTradeInput:
+      type: object
+      required: [fromUser, offeredListingId, requestedListingId]
+      properties:
+        fromUser:
+          type: string
+          minLength: 1
+        offeredListingId:
+          type: string
+        requestedListingId:
+          type: string
+        message:
+          type: string
+    UpdateTradeInput:
+      type: object
+      required: [actorName, action]
+      properties:
+        actorName:
+          type: string
+          minLength: 1
+        action:
+          type: string
+          enum: [accept, decline, cancel, pay_shipping, mark_shipped]
     SellerVerification:
       type: object
       required: [name, verificationCode, salesCount, isVerifiedSeller, salesUntilVerified]

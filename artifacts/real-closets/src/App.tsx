@@ -12,6 +12,7 @@ import Messages from "@/pages/messages";
 import ListItem from "@/pages/list-item";
 import SellerProfile from "@/pages/seller-profile";
 import Welcome from "@/pages/welcome";
+import TradesPage from "@/pages/trades";
 import { hasOnboarded } from "@/lib/preferences";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ function Router() {
         <Route path="/sellers/:name" component={SellerProfile} />
         <Route path="/account" component={Account} />
         <Route path="/shop" component={PersonalShop} />
+        <Route path="/trades" component={TradesPage} />
         <Route path="/messages" component={Messages} />
         <Route component={NotFound} />
       </Switch>

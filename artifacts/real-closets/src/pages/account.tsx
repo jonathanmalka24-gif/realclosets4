@@ -66,9 +66,27 @@ function PreferencesCard({ prefs }: { prefs: ClosetPreferences }) {
         ) : (
           <div className="space-y-4">
             {prefs.displayName && (
+              <div className="flex items-center gap-3">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+                  {prefs.profilePicture ? (
+                    <img src={prefs.profilePicture} alt={prefs.displayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center font-serif text-lg text-muted-foreground">
+                      {prefs.displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Closet name</p>
+                  <p className="font-medium" data-testid="text-display-name">{prefs.displayName}</p>
+                </div>
+              </div>
+            )}
+
+            {prefs.description && (
               <div>
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Closet name</p>
-                <p className="font-medium" data-testid="text-display-name">{prefs.displayName}</p>
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Bio</p>
+                <p className="text-sm text-foreground" data-testid="text-closet-bio">{prefs.description}</p>
               </div>
             )}
 
