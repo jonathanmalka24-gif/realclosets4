@@ -36,12 +36,32 @@ import {
   offersTable,
   savedSearchesTable,
   sellerFollowsTable,
+  sellersTable,
   type BuyerActivity,
   type Listing,
   type Offer,
   type SavedSearch,
+  type Seller,
   type SellerFollow,
 } from "@workspace/db";
+
+const VERIFIED_SELLER_THRESHOLD = 50;
+
+const normalizeSellerName = (name: string): string => name.trim();
+
+const getOrCreateSeller = async (rawName: string): Promise<Seller> => {
+  const name = normalizeSellerName(rawName);
+  const [existing] = await db.select().from(sellersTable).where(eq(sellersTable.name, name));
+  if (existing) return existing;
+  const [created] = await db
+    .insert(sellersTable)
+    .values({ name, verificationCode: makeVerificationCode(), salesCount: 0 })
+    .onConflictDoNothing({ target: sellersTable.name })
+    .returning();
+  if (created) return created;
+  const [refetched] = await db.select().from(sellersTable).where(eq(sellersTable.name, name));
+  return refetched;
+};
 
 const VIEWER_NAME = "you";
 
@@ -417,13 +437,34 @@ router.post("/listings", async (req, res, next) => {
       return;
     }
 
-    const scored = scoreListing(body);
+    const seller = await getOrCreateSeller(body.sellerName);
+    const isVerifiedSeller = seller.salesCount >= VERIFIED_SELLER_THRESHOLD;
+
+    const proof = isVerifiedSeller
+      ? { ...body.proof, codeIncluded: true }
+      : body.proof;
+
+    if (!isVerifiedSeller && !proof.codeIncluded) {
+      res
+        .status(400)
+        .json({ message: `Include code ${seller.verificationCode} in your photos to verify ownership.` });
+      return;
+    }
+
+    const scored = scoreListing({ ...body, proof });
+    if (isVerifiedSeller) {
+      scored.verificationStatus = "verified";
+      scored.trustSignals = Array.from(
+        new Set([...scored.trustSignals, "Trusted seller (50+ verified sales)"]),
+      );
+    }
+
     const [listing] = await db
       .insert(listingsTable)
       .values({
         ...body,
-        proof: normalizeProof(body),
-        verificationCode: makeVerificationCode(),
+        proof: normalizeProof({ ...body, proof }),
+        verificationCode: seller.verificationCode,
         verificationStatus: scored.verificationStatus,
         status: scored.status,
         trustSignals: scored.trustSignals,
@@ -459,15 +500,23 @@ router.patch("/listings/:id", async (req, res, next) => {
     await ensureSeeded();
     const { id } = UpdateListingParams.parse(req.params);
     const body = UpdateListingBody.parse(req.body);
+    const [previous] = await db.select().from(listingsTable).where(eq(listingsTable.id, id));
+    if (!previous) {
+      res.status(404).json({ message: "Listing not found" });
+      return;
+    }
     const [listing] = await db
       .update(listingsTable)
       .set(body)
       .where(eq(listingsTable.id, id))
       .returning();
 
-    if (!listing) {
-      res.status(404).json({ message: "Listing not found" });
-      return;
+    if (body.status === "sold" && previous.status !== "sold") {
+      await getOrCreateSeller(listing.sellerName);
+      await db
+        .update(sellersTable)
+        .set({ salesCount: sql`${sellersTable.salesCount} + 1` })
+        .where(eq(sellersTable.name, listing.sellerName));
     }
 
     res.json(UpdateListingResponse.parse(toApiListing(listing)));
@@ -644,6 +693,8 @@ const buildSellerProfile = async (sellerName: string) => {
 
   const soldCount = sellerListings.filter((listing) => listing.status === "sold").length;
   const oldest = sellerListings[sellerListings.length - 1];
+  const seller = await getOrCreateSeller(sellerName);
+  const isVerifiedSeller = seller.salesCount >= VERIFIED_SELLER_THRESHOLD;
 
   const reasons = sellerListings
     .map((listing) => listing.whySelling)
@@ -660,6 +711,7 @@ const buildSellerProfile = async (sellerName: string) => {
     soldCount,
     isFollowing: follow.length > 0,
     joinedAt: oldest.createdAt.toISOString(),
+    isVerifiedSeller,
     listings: sellerListings.map(toApiListing),
   };
 };
@@ -731,6 +783,28 @@ router.get("/sellers/following", async (_req, res, next) => {
 
     const profiles = await Promise.all(follows.map((follow) => buildSellerProfile(follow.sellerName)));
     res.json(ListFollowedSellersResponse.parse(profiles.filter((profile): profile is NonNullable<typeof profile> => profile != null)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/sellers/:name/verification", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const name = String(req.params.name ?? "").trim();
+    if (!name) {
+      res.status(400).json({ message: "Seller name is required" });
+      return;
+    }
+    const seller = await getOrCreateSeller(name);
+    const isVerifiedSeller = seller.salesCount >= VERIFIED_SELLER_THRESHOLD;
+    res.json({
+      name: seller.name,
+      verificationCode: seller.verificationCode,
+      salesCount: seller.salesCount,
+      isVerifiedSeller,
+      salesUntilVerified: Math.max(0, VERIFIED_SELLER_THRESHOLD - seller.salesCount),
+    });
   } catch (error) {
     next(error);
   }

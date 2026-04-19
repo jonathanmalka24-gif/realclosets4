@@ -21,6 +21,7 @@ export * from "./offerStatus";
 export * from "./proofSet";
 export * from "./savedSearch";
 export * from "./sellerProfile";
+export * from "./sellerVerification";
 export * from "./trustActivity";
 export * from "./trustActivitySeverity";
 export * from "./updateListingInput";

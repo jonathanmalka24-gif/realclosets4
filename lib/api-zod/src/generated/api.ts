@@ -329,6 +329,21 @@ export const BoostListingResponse = zod.object({
 });
 
 /**
+ * @summary Get a seller's persistent verification code and verified status
+ */
+export const GetSellerVerificationParams = zod.object({
+  name: zod.coerce.string(),
+});
+
+export const GetSellerVerificationResponse = zod.object({
+  name: zod.string(),
+  verificationCode: zod.string(),
+  salesCount: zod.number(),
+  isVerifiedSeller: zod.boolean(),
+  salesUntilVerified: zod.number(),
+});
+
+/**
  * @summary Get a seller profile and their listings
  */
 export const GetSellerProfileParams = zod.object({
@@ -343,6 +358,7 @@ export const GetSellerProfileResponse = zod.object({
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
+  isVerifiedSeller: zod.boolean(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -388,6 +404,7 @@ export const FollowSellerResponse = zod.object({
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
+  isVerifiedSeller: zod.boolean(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -433,6 +450,7 @@ export const UnfollowSellerResponse = zod.object({
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
+  isVerifiedSeller: zod.boolean(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -474,6 +492,7 @@ export const ListFollowedSellersResponseItem = zod.object({
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
+  isVerifiedSeller: zod.boolean(),
   listings: zod.array(
     zod.object({
       id: zod.string(),

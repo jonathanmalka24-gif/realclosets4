@@ -180,5 +180,14 @@ export interface SellerProfile {
   soldCount: number;
   isFollowing: boolean;
   joinedAt: string;
+  isVerifiedSeller: boolean;
   listings: Listing[];
+}
+
+export interface SellerVerification {
+  name: string;
+  verificationCode: string;
+  salesCount: number;
+  isVerifiedSeller: boolean;
+  salesUntilVerified: number;
 }

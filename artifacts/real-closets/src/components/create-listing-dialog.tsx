@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,10 +9,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCreateListing, getListListingsQueryKey } from "@workspace/api-client-react";
+import {
+  useCreateListing,
+  useGetSellerVerification,
+  getGetSellerVerificationQueryKey,
+  getListListingsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Upload, Camera, Tag, Video, Sparkles, AlertCircle } from "lucide-react";
+import { Loader2, Camera, Tag, Video, Sparkles, ShieldCheck } from "lucide-react";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title must be at least 2 characters"),
@@ -62,11 +67,6 @@ export function CreateListingDialog({ children }: { children: React.ReactNode })
   const queryClient = useQueryClient();
   const createListing = useCreateListing();
 
-  // Generate a random verification code to show the user
-  const [generatedCode] = useState(() => 
-    Math.random().toString(36).substring(2, 8).toUpperCase()
-  );
-
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -83,11 +83,35 @@ export function CreateListingDialog({ children }: { children: React.ReactNode })
     },
   });
 
+  const sellerName = form.watch("sellerName").trim();
+  const [debouncedName, setDebouncedName] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedName(sellerName), 400);
+    return () => clearTimeout(t);
+  }, [sellerName]);
+
+  const { data: verification } = useGetSellerVerification(debouncedName, {
+    query: {
+      enabled: debouncedName.length > 0,
+      queryKey: getGetSellerVerificationQueryKey(debouncedName),
+    },
+  });
+  const isVerifiedSeller = Boolean(verification?.isVerifiedSeller);
+  const verificationCode = verification?.verificationCode ?? "";
+  const salesUntilVerified = verification?.salesUntilVerified ?? 50;
+  const salesCount = verification?.salesCount ?? 0;
+
+  useEffect(() => {
+    if (isVerifiedSeller && !form.getValues("codeIncluded")) {
+      form.setValue("codeIncluded", true, { shouldValidate: false });
+    }
+  }, [isVerifiedSeller, form]);
+
   const onSubmit = (data: FormValues) => {
-    if (!data.codeIncluded) {
+    if (!isVerifiedSeller && !data.codeIncluded) {
       toast({
         title: "Verification required",
-        description: "You must include the verification code in your photos.",
+        description: "You must include your seller verification code in your photos.",
         variant: "destructive",
       });
       return;
@@ -151,18 +175,40 @@ export function CreateListingDialog({ children }: { children: React.ReactNode })
             <div className="bg-muted/30 p-6 rounded-2xl border border-border border-dashed space-y-6">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-full bg-accent/20 flex flex-col items-center justify-center shrink-0 border border-accent/30 text-accent-foreground">
-                  <Camera className="w-5 h-5 mb-0.5" />
+                  {isVerifiedSeller ? <ShieldCheck className="w-5 h-5" /> : <Camera className="w-5 h-5 mb-0.5" />}
                 </div>
-                <div>
-                  <h4 className="font-medium text-foreground mb-1">Proof of Life</h4>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    To prove this item is real and in your possession, you must include a handwritten note with the code <span className="font-mono font-bold text-foreground bg-foreground/10 px-2 py-0.5 rounded">{generatedCode}</span> in your primary photo.
-                  </p>
-                  
+                <div className="flex-1">
+                  <h4 className="font-medium text-foreground mb-1">
+                    {isVerifiedSeller ? "Trusted Seller" : "Proof of Life"}
+                  </h4>
+                  {!debouncedName && (
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Enter your name below to see your personal verification code.
+                    </p>
+                  )}
+                  {debouncedName && isVerifiedSeller && (
+                    <p className="text-sm text-muted-foreground mb-4">
+                      You&apos;ve completed {salesCount}+ verified sales — your future listings are auto-trusted.
+                      No verification code needed in your photos.
+                    </p>
+                  )}
+                  {debouncedName && !isVerifiedSeller && (
+                    <>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        Include a handwritten note with your personal verification code{" "}
+                        <span className="font-mono font-bold text-foreground bg-foreground/10 px-2 py-0.5 rounded">{verificationCode}</span>{" "}
+                        in your primary photo. The same code is used for all of your listings.
+                      </p>
+                      <p className="text-xs text-muted-foreground mb-4">
+                        {salesUntilVerified} more verified sales until you become a Trusted Seller and no longer need a code.
+                      </p>
+                    </>
+                  )}
+
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="aspect-square bg-background rounded-xl border border-border/50 flex flex-col items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors cursor-pointer group">
                       <Camera className="w-6 h-6 mb-2 group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-medium">Front + Code</span>
+                      <span className="text-xs font-medium">{isVerifiedSeller ? "Front" : "Front + Code"}</span>
                     </div>
                     <div className="aspect-square bg-background rounded-xl border border-border/50 flex flex-col items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors cursor-pointer group">
                       <Camera className="w-6 h-6 mb-2 group-hover:scale-110 transition-transform" />
@@ -179,28 +225,31 @@ export function CreateListingDialog({ children }: { children: React.ReactNode })
                   </div>
                 </div>
               </div>
-              
-              <FormField
-                control={form.control}
-                name="codeIncluded"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-xl bg-background p-4 border border-border/50 shadow-sm">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        className="mt-0.5"
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel className="font-medium">I verify that the code is visible</FormLabel>
-                      <FormDescription>
-                        I have included a handwritten note with the code {generatedCode} in my primary photo.
-                      </FormDescription>
-                    </div>
-                  </FormItem>
-                )}
-              />
+
+              {!isVerifiedSeller && (
+                <FormField
+                  control={form.control}
+                  name="codeIncluded"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-xl bg-background p-4 border border-border/50 shadow-sm">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className="mt-0.5"
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel className="font-medium">I verify that the code is visible</FormLabel>
+                        <FormDescription>
+                          I have included a handwritten note with the code{" "}
+                          {verificationCode || "(enter your name above to reveal)"} in my primary photo.
+                        </FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -25,7 +25,7 @@ Real Closets positions itself as “real closets, not stores.” The MVP support
 - Dedicated bottom navigation tab for listing an item
 - Browsing active secondhand listings
 - Creating listings with front, back, tag, and short motion proof requirements
-- Dynamic ownership verification codes per listing
+- Persistent per-seller verification code (one code per seller, not per listing); after 50 verified sales the seller becomes a Trusted Seller and is auto-verified, bypassing the code requirement on new listings. A green "Verified Seller" badge appears on their profile.
 - Saved search alerts for brand, size, and max price
 - Trust and closet-realism reporting
 - Listing-level verification states: needs review, verified, flagged

@@ -15,5 +15,6 @@ export interface SellerProfile {
   soldCount: number;
   isFollowing: boolean;
   joinedAt: string;
+  isVerifiedSeller: boolean;
   listings: Listing[];
 }

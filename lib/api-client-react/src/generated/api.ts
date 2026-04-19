@@ -29,6 +29,7 @@ import type {
   Offer,
   SavedSearch,
   SellerProfile,
+  SellerVerification,
   TrustActivity,
   UpdateListingInput,
 } from "./api.schemas";
@@ -1184,6 +1185,95 @@ export const useBoostListing = <
 > => {
   return useMutation(getBoostListingMutationOptions(options));
 };
+
+/**
+ * @summary Get a seller's persistent verification code and verified status
+ */
+export const getGetSellerVerificationUrl = (name: string) => {
+  return `/api/sellers/${name}/verification`;
+};
+
+export const getSellerVerification = async (
+  name: string,
+  options?: RequestInit,
+): Promise<SellerVerification> => {
+  return customFetch<SellerVerification>(getGetSellerVerificationUrl(name), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSellerVerificationQueryKey = (name: string) => {
+  return [`/api/sellers/${name}/verification`] as const;
+};
+
+export const getGetSellerVerificationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSellerVerification>>,
+  TError = ErrorType<unknown>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSellerVerification>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSellerVerificationQueryKey(name);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSellerVerification>>
+  > = ({ signal }) =>
+    getSellerVerification(name, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!name,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSellerVerification>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSellerVerificationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSellerVerification>>
+>;
+export type GetSellerVerificationQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a seller's persistent verification code and verified status
+ */
+
+export function useGetSellerVerification<
+  TData = Awaited<ReturnType<typeof getSellerVerification>>,
+  TError = ErrorType<unknown>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSellerVerification>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSellerVerificationQueryOptions(name, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get a seller profile and their listings

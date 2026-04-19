@@ -324,6 +324,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /sellers/{name}/verification:
+    get:
+      operationId: getSellerVerification
+      tags: [sellers]
+      summary: Get a seller's persistent verification code and verified status
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification info returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerVerification"
   /sellers/{name}:
     get:
       operationId: getSellerProfile
@@ -707,6 +725,16 @@ components:
         - amount
     SellerProfile:
       type: object
+      required:
+        - name
+        - bio
+        - followerCount
+        - listingCount
+        - soldCount
+        - isFollowing
+        - joinedAt
+        - isVerifiedSeller
+        - listings
       properties:
         name:
           type: string
@@ -722,16 +750,23 @@ components:
           type: boolean
         joinedAt:
           type: string
+        isVerifiedSeller:
+          type: boolean
         listings:
           type: array
           items:
             $ref: "#/components/schemas/Listing"
-      required:
-        - name
-        - bio
-        - followerCount
-        - listingCount
-        - soldCount
-        - isFollowing
-        - joinedAt
-        - listings
+    SellerVerification:
+      type: object
+      required: [name, verificationCode, salesCount, isVerifiedSeller, salesUntilVerified]
+      properties:
+        name:
+          type: string
+        verificationCode:
+          type: string
+        salesCount:
+          type: number
+        isVerifiedSeller:
+          type: boolean
+        salesUntilVerified:
+          type: number

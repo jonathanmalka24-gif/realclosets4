@@ -3,7 +3,7 @@ import { useGetSellerProfile } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { FollowButton } from "@/components/follow-button";
-import { ArrowLeft, Loader2, Users } from "lucide-react";
+import { ArrowLeft, Loader2, Users, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
 
@@ -52,7 +52,18 @@ export default function SellerProfile() {
               {profile.name.charAt(0)}
             </div>
             <div className="flex-1">
-              <h1 className="font-serif text-2xl font-medium text-foreground">{profile.name}'s Closet</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-serif text-2xl font-medium text-foreground">{profile.name}'s Closet</h1>
+                {profile.isVerifiedSeller && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-300/60 bg-emerald-100/70 px-2.5 py-0.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-200"
+                    title="Completed 50+ verified sales"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Verified Seller
+                  </span>
+                )}
+              </div>
               <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{profile.bio}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 On RealClosets since {formatDistanceToNow(new Date(profile.joinedAt))} ago

@@ -106,6 +106,13 @@ export const sellerFollowsTable = pgTable("seller_follows", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const sellersTable = pgTable("sellers", {
+  name: text("name").primaryKey(),
+  verificationCode: text("verification_code").notNull(),
+  salesCount: doublePrecision("sales_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertListingSchema = createInsertSchema(listingsTable).omit({
   id: true,
   createdAt: true,
@@ -141,3 +148,4 @@ export type InsertOffer = z.infer<typeof insertOfferSchema>;
 export type Offer = typeof offersTable.$inferSelect;
 export type InsertSellerFollow = z.infer<typeof insertSellerFollowSchema>;
 export type SellerFollow = typeof sellerFollowsTable.$inferSelect;
+export type Seller = typeof sellersTable.$inferSelect;
