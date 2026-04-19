@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Search, User, ShoppingBag, MessageCircle, Store, Grid3X3 } from "lucide-react";
+import { Search, User, ShoppingBag, MessageCircle, Store, Grid3X3, RefreshCw, Tag } from "lucide-react";
 
 const navItems = [
   { href: "/", label: "Listings", icon: Grid3X3 },
@@ -17,8 +17,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="container mx-auto px-4 py-3 flex flex-col gap-3 md:h-20 md:flex-row md:items-center md:justify-between md:py-0">
           <div className="flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="font-serif text-2xl font-bold text-primary tracking-tighter">Real Closets</span>
+            <Link href="/" className="group flex items-center gap-2.5" aria-label="Real Closets home">
+              <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-2xl bg-foreground text-background shadow-sm transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                <RefreshCw className="h-5 w-5" strokeWidth={2.4} />
+                <Tag className="absolute -right-1 -top-1 h-4 w-4 rotate-12 rounded-full bg-secondary p-0.5 text-secondary-foreground" strokeWidth={2.2} />
+              </span>
+              <span className="flex flex-col leading-none">
+                <span className="font-sans text-[1.35rem] font-black lowercase tracking-[-0.08em] text-foreground">
+                  realclosets
+                </span>
+                <span className="mt-1 hidden text-[0.55rem] font-bold uppercase tracking-[0.22em] text-primary sm:block">
+                  secondhand only
+                </span>
+              </span>
             </Link>
             <ShoppingBag className="h-5 w-5 text-foreground md:hidden" />
           </div>
