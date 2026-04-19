@@ -19,9 +19,11 @@ import type {
 import type {
   ClosetReport,
   CreateListingInput,
+  CreateSavedSearchInput,
   ErrorResponse,
   HealthStatus,
   Listing,
+  SavedSearch,
   TrustActivity,
   UpdateListingInput,
 } from "./api.schemas";
@@ -595,3 +597,248 @@ export function useListTrustActivity<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List saved brand and size alerts
+ */
+export const getListSavedSearchesUrl = () => {
+  return `/api/saved-searches`;
+};
+
+export const listSavedSearches = async (
+  options?: RequestInit,
+): Promise<SavedSearch[]> => {
+  return customFetch<SavedSearch[]>(getListSavedSearchesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSavedSearchesQueryKey = () => {
+  return [`/api/saved-searches`] as const;
+};
+
+export const getListSavedSearchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSavedSearches>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedSearches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSavedSearchesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSavedSearches>>
+  > = ({ signal }) => listSavedSearches({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedSearches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSavedSearchesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSavedSearches>>
+>;
+export type ListSavedSearchesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List saved brand and size alerts
+ */
+
+export function useListSavedSearches<
+  TData = Awaited<ReturnType<typeof listSavedSearches>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedSearches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSavedSearchesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a saved search alert
+ */
+export const getCreateSavedSearchUrl = () => {
+  return `/api/saved-searches`;
+};
+
+export const createSavedSearch = async (
+  createSavedSearchInput: CreateSavedSearchInput,
+  options?: RequestInit,
+): Promise<SavedSearch> => {
+  return customFetch<SavedSearch>(getCreateSavedSearchUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSavedSearchInput),
+  });
+};
+
+export const getCreateSavedSearchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSavedSearch>>,
+    TError,
+    { data: BodyType<CreateSavedSearchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSavedSearch>>,
+  TError,
+  { data: BodyType<CreateSavedSearchInput> },
+  TContext
+> => {
+  const mutationKey = ["createSavedSearch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSavedSearch>>,
+    { data: BodyType<CreateSavedSearchInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSavedSearch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSavedSearchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSavedSearch>>
+>;
+export type CreateSavedSearchMutationBody = BodyType<CreateSavedSearchInput>;
+export type CreateSavedSearchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a saved search alert
+ */
+export const useCreateSavedSearch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSavedSearch>>,
+    TError,
+    { data: BodyType<CreateSavedSearchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSavedSearch>>,
+  TError,
+  { data: BodyType<CreateSavedSearchInput> },
+  TContext
+> => {
+  return useMutation(getCreateSavedSearchMutationOptions(options));
+};
+
+/**
+ * @summary Delete a saved search alert
+ */
+export const getDeleteSavedSearchUrl = (id: string) => {
+  return `/api/saved-searches/${id}`;
+};
+
+export const deleteSavedSearch = async (
+  id: string,
+  options?: RequestInit,
+): Promise<SavedSearch> => {
+  return customFetch<SavedSearch>(getDeleteSavedSearchUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSavedSearchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSavedSearch>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSavedSearch>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteSavedSearch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSavedSearch>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSavedSearch(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSavedSearchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSavedSearch>>
+>;
+
+export type DeleteSavedSearchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a saved search alert
+ */
+export const useDeleteSavedSearch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSavedSearch>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSavedSearch>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteSavedSearchMutationOptions(options));
+};

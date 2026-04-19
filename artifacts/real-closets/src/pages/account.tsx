@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, User, Star } from "lucide-react";
+import { SavedSearches } from "@/components/saved-searches";
 
 export default function Account() {
   return (
@@ -38,6 +39,8 @@ export default function Account() {
             </div>
           </CardContent>
         </Card>
+
+        <SavedSearches />
 
         <Button className="w-full rounded-full md:w-auto">Edit account details</Button>
       </div>

@@ -1,5 +1,6 @@
 import { createInsertSchema } from "drizzle-zod";
 import {
+  boolean,
   doublePrecision,
   jsonb,
   pgEnum,
@@ -53,10 +54,26 @@ export const listingsTable = pgTable("listings", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const savedSearchesTable = pgTable("saved_searches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brand: text("brand").notNull(),
+  size: text("size").notNull(),
+  maxPrice: doublePrecision("max_price"),
+  alertsEnabled: boolean("alerts_enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertListingSchema = createInsertSchema(listingsTable).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSavedSearchSchema = createInsertSchema(savedSearchesTable).omit({
   id: true,
   createdAt: true,
 });
 
 export type InsertListing = z.infer<typeof insertListingSchema>;
 export type Listing = typeof listingsTable.$inferSelect;
+export type InsertSavedSearch = z.infer<typeof insertSavedSearchSchema>;
+export type SavedSearch = typeof savedSearchesTable.$inferSelect;

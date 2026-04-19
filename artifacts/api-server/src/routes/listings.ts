@@ -1,17 +1,22 @@
 import { Router, type IRouter } from "express";
 import { count, desc, eq } from "drizzle-orm";
 import {
+  CreateSavedSearchBody,
   CreateListingBody,
+  DeleteSavedSearchParams,
+  DeleteSavedSearchResponse,
   GetClosetReportResponse,
   GetListingParams,
   GetListingResponse,
+  ListSavedSearchesResponse,
+  ListSavedSearchesResponseItem,
   ListListingsResponse,
   ListTrustActivityResponse,
   UpdateListingBody,
   UpdateListingParams,
   UpdateListingResponse,
 } from "@workspace/api-zod";
-import { db, listingsTable, type Listing } from "@workspace/db";
+import { db, listingsTable, savedSearchesTable, type Listing, type SavedSearch } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -104,6 +109,21 @@ const starterListings = [
   },
 ];
 
+const starterSavedSearches = [
+  {
+    brand: "Levi's",
+    size: "M",
+    maxPrice: 60,
+    alertsEnabled: true,
+  },
+  {
+    brand: "Everlane",
+    size: "S",
+    maxPrice: 35,
+    alertsEnabled: true,
+  },
+];
+
 let seeded = false;
 let seedPromise: Promise<void> | undefined;
 
@@ -112,6 +132,22 @@ const toApiListing = (listing: Listing) =>
     ...listing,
     price: Number(listing.price),
     createdAt: listing.createdAt.toISOString(),
+  });
+
+const countMatches = (search: Pick<SavedSearch, "brand" | "size" | "maxPrice">, listings: Listing[]) =>
+  listings.filter((listing) => {
+    const brandMatches = listing.brand.toLowerCase().includes(search.brand.toLowerCase());
+    const sizeMatches = listing.size.toLowerCase().includes(search.size.toLowerCase());
+    const priceMatches = search.maxPrice == null || Number(listing.price) <= search.maxPrice;
+    return brandMatches && sizeMatches && priceMatches && listing.status === "active";
+  }).length;
+
+const toApiSavedSearch = (search: SavedSearch, listings: Listing[]) =>
+  ListSavedSearchesResponseItem.parse({
+    ...search,
+    maxPrice: search.maxPrice == null ? null : Number(search.maxPrice),
+    matchCount: countMatches(search, listings),
+    createdAt: search.createdAt.toISOString(),
   });
 
 const ensureSeeded = async () => {
@@ -129,6 +165,12 @@ const ensureSeeded = async () => {
 
     if ((result?.value ?? 0) === 0) {
       await db.insert(listingsTable).values(starterListings);
+    }
+
+    const [savedSearchResult] = await db.select({ value: count() }).from(savedSearchesTable);
+
+    if ((savedSearchResult?.value ?? 0) === 0) {
+      await db.insert(savedSearchesTable).values(starterSavedSearches);
     }
 
     seeded = true;
@@ -345,6 +387,59 @@ router.get("/trust/activity", async (_req, res, next) => {
     });
 
     res.json(ListTrustActivityResponse.parse(activity.slice(0, 8)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/saved-searches", async (_req, res, next) => {
+  try {
+    await ensureSeeded();
+    const [searches, listings] = await Promise.all([
+      db.select().from(savedSearchesTable).orderBy(desc(savedSearchesTable.createdAt)),
+      db.select().from(listingsTable),
+    ]);
+
+    res.json(ListSavedSearchesResponse.parse(searches.map((search) => toApiSavedSearch(search, listings))));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/saved-searches", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const body = CreateSavedSearchBody.parse(req.body);
+    const [search] = await db
+      .insert(savedSearchesTable)
+      .values({
+        brand: body.brand,
+        size: body.size,
+        maxPrice: body.maxPrice ?? null,
+        alertsEnabled: body.alertsEnabled ?? true,
+      })
+      .returning();
+    const listings = await db.select().from(listingsTable);
+
+    res.status(201).json(toApiSavedSearch(search, listings));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/saved-searches/:id", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { id } = DeleteSavedSearchParams.parse(req.params);
+    const listings = await db.select().from(listingsTable);
+    const [search] = await db.delete(savedSearchesTable).where(eq(savedSearchesTable.id, id)).returning();
+
+    if (!search) {
+      res.status(404).json({ message: "Saved search not found" });
+      return;
+    }
+
+    res.json(DeleteSavedSearchResponse.parse(toApiSavedSearch(search, listings)));
   } catch (error) {
     next(error);
   }

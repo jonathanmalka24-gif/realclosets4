@@ -112,3 +112,23 @@ export interface TrustActivity {
   severity: TrustActivitySeverity;
   createdAt: string;
 }
+
+export interface SavedSearch {
+  id: string;
+  brand: string;
+  size: string;
+  maxPrice: number | null;
+  alertsEnabled: boolean;
+  matchCount: number;
+  createdAt: string;
+}
+
+export interface CreateSavedSearchInput {
+  /** @minLength 1 */
+  brand: string;
+  /** @minLength 1 */
+  size: string;
+  /** @minimum 1 */
+  maxPrice?: number;
+  alertsEnabled?: boolean;
+}

@@ -14,6 +14,8 @@ tags:
     description: Closet listing operations
   - name: trust
     description: Trust and authenticity summaries
+  - name: saved-searches
+    description: Saved search and alert operations
 paths:
   /healthz:
     get:
@@ -144,6 +146,67 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/TrustActivity"
+  /saved-searches:
+    get:
+      operationId: listSavedSearches
+      tags: [saved-searches]
+      summary: List saved brand and size alerts
+      responses:
+        "200":
+          description: Saved searches returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedSearch"
+    post:
+      operationId: createSavedSearch
+      tags: [saved-searches]
+      summary: Create a saved search alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSavedSearchInput"
+      responses:
+        "201":
+          description: Saved search created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedSearch"
+        "400":
+          description: Invalid saved search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /saved-searches/{id}:
+    delete:
+      operationId: deleteSavedSearch
+      tags: [saved-searches]
+      summary: Delete a saved search alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Saved search deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedSearch"
+        "404":
+          description: Saved search not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -341,3 +404,46 @@ components:
         - message
         - severity
         - createdAt
+    SavedSearch:
+      type: object
+      properties:
+        id:
+          type: string
+        brand:
+          type: string
+        size:
+          type: string
+        maxPrice:
+          type: number
+          nullable: true
+        alertsEnabled:
+          type: boolean
+        matchCount:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - brand
+        - size
+        - maxPrice
+        - alertsEnabled
+        - matchCount
+        - createdAt
+    CreateSavedSearchInput:
+      type: object
+      properties:
+        brand:
+          type: string
+          minLength: 1
+        size:
+          type: string
+          minLength: 1
+        maxPrice:
+          type: number
+          minimum: 1
+        alertsEnabled:
+          type: boolean
+      required:
+        - brand
+        - size

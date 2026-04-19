@@ -170,3 +170,47 @@ export const ListTrustActivityResponseItem = zod.object({
 export const ListTrustActivityResponse = zod.array(
   ListTrustActivityResponseItem,
 );
+
+/**
+ * @summary List saved brand and size alerts
+ */
+export const ListSavedSearchesResponseItem = zod.object({
+  id: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  maxPrice: zod.number().nullable(),
+  alertsEnabled: zod.boolean(),
+  matchCount: zod.number(),
+  createdAt: zod.string(),
+});
+export const ListSavedSearchesResponse = zod.array(
+  ListSavedSearchesResponseItem,
+);
+
+/**
+ * @summary Create a saved search alert
+ */
+
+export const CreateSavedSearchBody = zod.object({
+  brand: zod.string().min(1),
+  size: zod.string().min(1),
+  maxPrice: zod.number().min(1).optional(),
+  alertsEnabled: zod.boolean().optional(),
+});
+
+/**
+ * @summary Delete a saved search alert
+ */
+export const DeleteSavedSearchParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteSavedSearchResponse = zod.object({
+  id: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  maxPrice: zod.number().nullable(),
+  alertsEnabled: zod.boolean(),
+  matchCount: zod.number(),
+  createdAt: zod.string(),
+});

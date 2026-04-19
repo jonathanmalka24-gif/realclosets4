@@ -8,11 +8,13 @@
 
 export * from "./closetReport";
 export * from "./createListingInput";
+export * from "./createSavedSearchInput";
 export * from "./errorResponse";
 export * from "./healthStatus";
 export * from "./listing";
 export * from "./listingStatus";
 export * from "./proofSet";
+export * from "./savedSearch";
 export * from "./trustActivity";
 export * from "./trustActivitySeverity";
 export * from "./updateListingInput";
