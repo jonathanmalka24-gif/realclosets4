@@ -2,6 +2,7 @@ import { createInsertSchema } from "drizzle-zod";
 import {
   boolean,
   doublePrecision,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -64,6 +65,7 @@ export const listingsTable = pgTable("listings", {
   trustSignals: jsonb("trust_signals").$type<string[]>().notNull(),
   riskFlags: jsonb("risk_flags").$type<string[]>().notNull(),
   boostedUntil: timestamp("boosted_until", { withTimezone: true }),
+  discountPercent: integer("discount_percent").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -110,6 +112,25 @@ export const sellersTable = pgTable("sellers", {
   name: text("name").primaryKey(),
   verificationCode: text("verification_code").notNull(),
   salesCount: doublePrecision("sales_count").notNull().default(0),
+  referralCode: text("referral_code").unique(),
+  creditBalance: doublePrecision("credit_balance").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const referralStatusEnum = pgEnum("referral_status", [
+  "pending",
+  "granted",
+  "denied",
+]);
+
+export const referralSignupsTable = pgTable("referral_signups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  refererName: text("referer_name").notNull(),
+  newUserName: text("new_user_name").notNull(),
+  code: text("code").notNull(),
+  status: referralStatusEnum("status").notNull().default("pending"),
+  creditsGranted: doublePrecision("credits_granted").notNull().default(0),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

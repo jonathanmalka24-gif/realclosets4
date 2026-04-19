@@ -53,7 +53,7 @@ export default function SellerProfile() {
             </div>
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-serif text-2xl font-medium text-foreground">{profile.name}'s Closet</h1>
+                <h1 className="font-serif text-2xl font-medium text-foreground">{profile.name}</h1>
                 {profile.isVerifiedSeller && (
                   <span
                     className="inline-flex items-center gap-1 rounded-full border border-emerald-300/60 bg-emerald-100/70 px-2.5 py-0.5 text-xs font-medium text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-200"

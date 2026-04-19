@@ -17,11 +17,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminDecideReferralInput,
   BoostListingInput,
   BuyerRecommendation,
   ClosetReport,
   CreateListingInput,
   CreateOfferInput,
+  CreateReferralSignupInput,
   CreateSavedSearchInput,
   CreateTradeInput,
   ErrorResponse,
@@ -29,6 +31,7 @@ import type {
   ListTradesParams,
   Listing,
   Offer,
+  ReferralSignup,
   SavedSearch,
   SellerProfile,
   SellerVerification,
@@ -1875,3 +1878,342 @@ export function useListFollowedSellers<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Record that a new user joined using a seller's referral code
+ */
+export const getCreateReferralSignupUrl = () => {
+  return `/api/referral-signups`;
+};
+
+export const createReferralSignup = async (
+  createReferralSignupInput: CreateReferralSignupInput,
+  options?: RequestInit,
+): Promise<ReferralSignup> => {
+  return customFetch<ReferralSignup>(getCreateReferralSignupUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createReferralSignupInput),
+  });
+};
+
+export const getCreateReferralSignupMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReferralSignup>>,
+    TError,
+    { data: BodyType<CreateReferralSignupInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createReferralSignup>>,
+  TError,
+  { data: BodyType<CreateReferralSignupInput> },
+  TContext
+> => {
+  const mutationKey = ["createReferralSignup"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createReferralSignup>>,
+    { data: BodyType<CreateReferralSignupInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createReferralSignup(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateReferralSignupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createReferralSignup>>
+>;
+export type CreateReferralSignupMutationBody =
+  BodyType<CreateReferralSignupInput>;
+export type CreateReferralSignupMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Record that a new user joined using a seller's referral code
+ */
+export const useCreateReferralSignup = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReferralSignup>>,
+    TError,
+    { data: BodyType<CreateReferralSignupInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createReferralSignup>>,
+  TError,
+  { data: BodyType<CreateReferralSignupInput> },
+  TContext
+> => {
+  return useMutation(getCreateReferralSignupMutationOptions(options));
+};
+
+/**
+ * @summary List a seller's referral signups
+ */
+export const getListSellerReferralsUrl = (name: string) => {
+  return `/api/sellers/${name}/referrals`;
+};
+
+export const listSellerReferrals = async (
+  name: string,
+  options?: RequestInit,
+): Promise<ReferralSignup[]> => {
+  return customFetch<ReferralSignup[]>(getListSellerReferralsUrl(name), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSellerReferralsQueryKey = (name: string) => {
+  return [`/api/sellers/${name}/referrals`] as const;
+};
+
+export const getListSellerReferralsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSellerReferrals>>,
+  TError = ErrorType<unknown>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSellerReferrals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSellerReferralsQueryKey(name);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSellerReferrals>>
+  > = ({ signal }) => listSellerReferrals(name, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!name,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSellerReferrals>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSellerReferralsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSellerReferrals>>
+>;
+export type ListSellerReferralsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List a seller's referral signups
+ */
+
+export function useListSellerReferrals<
+  TData = Awaited<ReturnType<typeof listSellerReferrals>>,
+  TError = ErrorType<unknown>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSellerReferrals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSellerReferralsQueryOptions(name, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Admin — list every referral signup
+ */
+export const getAdminListReferralSignupsUrl = () => {
+  return `/api/admin/referral-signups`;
+};
+
+export const adminListReferralSignups = async (
+  options?: RequestInit,
+): Promise<ReferralSignup[]> => {
+  return customFetch<ReferralSignup[]>(getAdminListReferralSignupsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListReferralSignupsQueryKey = () => {
+  return [`/api/admin/referral-signups`] as const;
+};
+
+export const getAdminListReferralSignupsQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListReferralSignups>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReferralSignups>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAdminListReferralSignupsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminListReferralSignups>>
+  > = ({ signal }) => adminListReferralSignups({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReferralSignups>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListReferralSignupsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListReferralSignups>>
+>;
+export type AdminListReferralSignupsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Admin — list every referral signup
+ */
+
+export function useAdminListReferralSignups<
+  TData = Awaited<ReturnType<typeof adminListReferralSignups>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReferralSignups>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListReferralSignupsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Admin — grant or deny credits for a referral signup
+ */
+export const getAdminDecideReferralSignupUrl = (id: string) => {
+  return `/api/admin/referral-signups/${id}/decide`;
+};
+
+export const adminDecideReferralSignup = async (
+  id: string,
+  adminDecideReferralInput: AdminDecideReferralInput,
+  options?: RequestInit,
+): Promise<ReferralSignup> => {
+  return customFetch<ReferralSignup>(getAdminDecideReferralSignupUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminDecideReferralInput),
+  });
+};
+
+export const getAdminDecideReferralSignupMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDecideReferralSignup>>,
+    TError,
+    { id: string; data: BodyType<AdminDecideReferralInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminDecideReferralSignup>>,
+  TError,
+  { id: string; data: BodyType<AdminDecideReferralInput> },
+  TContext
+> => {
+  const mutationKey = ["adminDecideReferralSignup"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminDecideReferralSignup>>,
+    { id: string; data: BodyType<AdminDecideReferralInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminDecideReferralSignup(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminDecideReferralSignupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminDecideReferralSignup>>
+>;
+export type AdminDecideReferralSignupMutationBody =
+  BodyType<AdminDecideReferralInput>;
+export type AdminDecideReferralSignupMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Admin — grant or deny credits for a referral signup
+ */
+export const useAdminDecideReferralSignup = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDecideReferralSignup>>,
+    TError,
+    { id: string; data: BodyType<AdminDecideReferralInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminDecideReferralSignup>>,
+  TError,
+  { id: string; data: BodyType<AdminDecideReferralInput> },
+  TContext
+> => {
+  return useMutation(getAdminDecideReferralSignupMutationOptions(options));
+};

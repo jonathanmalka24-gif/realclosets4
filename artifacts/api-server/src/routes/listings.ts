@@ -46,21 +46,50 @@ import {
 } from "@workspace/db";
 
 const VERIFIED_SELLER_THRESHOLD = 50;
+const REFERRAL_CODE_THRESHOLD = 100;
+
+const makeReferralCode = (name: string): string => {
+  const slug = name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 5)
+    .padEnd(3, "X");
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return `RC-${slug}-${suffix}`;
+};
 
 const normalizeSellerName = (name: string): string => name.trim();
+
+const ensureReferralCode = async (seller: Seller): Promise<Seller> => {
+  if (seller.referralCode || seller.salesCount < REFERRAL_CODE_THRESHOLD) return seller;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = makeReferralCode(seller.name);
+    try {
+      const [updated] = await db
+        .update(sellersTable)
+        .set({ referralCode: candidate })
+        .where(eq(sellersTable.name, seller.name))
+        .returning();
+      return updated;
+    } catch {
+      // collision — try again
+    }
+  }
+  return seller;
+};
 
 const getOrCreateSeller = async (rawName: string): Promise<Seller> => {
   const name = normalizeSellerName(rawName);
   const [existing] = await db.select().from(sellersTable).where(eq(sellersTable.name, name));
-  if (existing) return existing;
+  if (existing) return ensureReferralCode(existing);
   const [created] = await db
     .insert(sellersTable)
     .values({ name, verificationCode: makeVerificationCode(), salesCount: 0 })
     .onConflictDoNothing({ target: sellersTable.name })
     .returning();
-  if (created) return created;
+  if (created) return ensureReferralCode(created);
   const [refetched] = await db.select().from(sellersTable).where(eq(sellersTable.name, name));
-  return refetched;
+  return ensureReferralCode(refetched);
 };
 
 const VIEWER_NAME = "you";
@@ -505,9 +534,15 @@ router.patch("/listings/:id", async (req, res, next) => {
       res.status(404).json({ message: "Listing not found" });
       return;
     }
+    const actor = (req.header("x-actor-name") ?? body.actorName ?? "").trim();
+    if (!actor || actor.toLowerCase() !== previous.sellerName.toLowerCase()) {
+      res.status(403).json({ message: "Only the seller can update this listing." });
+      return;
+    }
+    const { actorName: _actor, ...patch } = body;
     const [listing] = await db
       .update(listingsTable)
-      .set(body)
+      .set(patch)
       .where(eq(listingsTable.id, id))
       .returning();
 
@@ -728,6 +763,8 @@ const buildSellerProfile = async (sellerName: string) => {
     isVerifiedSeller,
     rating,
     reviewCount,
+    referralCode: seller.referralCode ?? null,
+    creditBalance: seller.creditBalance ?? 0,
     listings: sellerListings.map(toApiListing),
   };
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, User, ShoppingBag, MessageCircle, Store, Home, RefreshCw, Tag, PlusCircle, Sun, Moon, ArrowLeftRight } from "lucide-react";
+import { Search, User, ShoppingBag, Store, Home, Shirt, PlusCircle, Sun, Moon, ArrowLeftRight } from "lucide-react";
 
 function ThemeToggle() {
   const [isDark, setIsDark] = useState(false);
@@ -50,9 +50,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="container mx-auto px-4 py-3 flex flex-col gap-3 md:h-20 md:flex-row md:items-center md:justify-between md:py-0">
           <div className="flex items-center justify-between gap-4">
             <Link href="/" className="group flex items-center gap-2.5" aria-label="Real Closets home">
-              <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-2xl bg-foreground text-background shadow-sm transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
-                <RefreshCw className="h-5 w-5" strokeWidth={2.4} />
-                <Tag className="absolute -right-1 -top-1 h-4 w-4 rotate-12 rounded-full bg-secondary p-0.5 text-secondary-foreground" strokeWidth={2.2} />
+              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-foreground text-background shadow-sm transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                <Shirt className="h-5 w-5" strokeWidth={2.2} />
               </span>
               <span className="flex flex-col leading-none">
                 <span className="font-sans text-[1.35rem] font-black lowercase tracking-[-0.08em] text-foreground">

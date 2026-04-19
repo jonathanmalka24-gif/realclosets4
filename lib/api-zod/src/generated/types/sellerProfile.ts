@@ -19,5 +19,7 @@ export interface SellerProfile {
   isVerifiedSeller: boolean;
   rating: number;
   reviewCount: number;
+  referralCode?: string | null;
+  creditBalance: number;
   listings: Listing[];
 }

@@ -11,4 +11,11 @@ import type { VerificationStatus } from "./verificationStatus";
 export interface UpdateListingInput {
   status?: ListingStatus;
   verificationStatus?: VerificationStatus;
+  /**
+   * @minimum 0
+   * @maximum 90
+   */
+  discountPercent?: number;
+  /** Display name of the requesting user; must match seller. */
+  actorName?: string;
 }

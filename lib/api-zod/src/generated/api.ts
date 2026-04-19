@@ -42,6 +42,7 @@ export const ListListingsResponseItem = zod.object({
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
   boostedUntil: zod.string().nullable(),
+  discountPercent: zod.number(),
   createdAt: zod.string(),
 });
 export const ListListingsResponse = zod.array(ListListingsResponseItem);
@@ -103,6 +104,7 @@ export const GetListingResponse = zod.object({
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
   boostedUntil: zod.string().nullable(),
+  discountPercent: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -113,11 +115,20 @@ export const UpdateListingParams = zod.object({
   id: zod.coerce.string(),
 });
 
+export const updateListingBodyDiscountPercentMin = 0;
+export const updateListingBodyDiscountPercentMax = 90;
+
 export const UpdateListingBody = zod.object({
   status: zod.enum(["draft", "active", "flagged", "sold"]).optional(),
   verificationStatus: zod
     .enum(["needs_review", "verified", "flagged"])
     .optional(),
+  discountPercent: zod
+    .number()
+    .min(updateListingBodyDiscountPercentMin)
+    .max(updateListingBodyDiscountPercentMax)
+    .optional(),
+  actorName: zod.string().optional(),
 });
 
 export const UpdateListingResponse = zod.object({
@@ -144,6 +155,7 @@ export const UpdateListingResponse = zod.object({
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
   boostedUntil: zod.string().nullable(),
+  discountPercent: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -246,6 +258,7 @@ export const GetBuyerRecommendationsResponseItem = zod.object({
     trustSignals: zod.array(zod.string()),
     riskFlags: zod.array(zod.string()),
     boostedUntil: zod.string().nullable(),
+    discountPercent: zod.number(),
     createdAt: zod.string(),
   }),
   score: zod.number(),
@@ -325,6 +338,7 @@ export const BoostListingResponse = zod.object({
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
   boostedUntil: zod.string().nullable(),
+  discountPercent: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -366,6 +380,7 @@ export const ListTradesResponseItem = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     })
     .optional(),
@@ -394,6 +409,7 @@ export const ListTradesResponseItem = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     })
     .optional(),
@@ -476,6 +492,7 @@ export const UpdateTradeResponse = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     })
     .optional(),
@@ -504,6 +521,7 @@ export const UpdateTradeResponse = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     })
     .optional(),
@@ -559,6 +577,8 @@ export const GetSellerProfileResponse = zod.object({
   isVerifiedSeller: zod.boolean(),
   rating: zod.number(),
   reviewCount: zod.number(),
+  referralCode: zod.string().nullish(),
+  creditBalance: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -584,6 +604,7 @@ export const GetSellerProfileResponse = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     }),
   ),
@@ -608,6 +629,8 @@ export const FollowSellerResponse = zod.object({
   isVerifiedSeller: zod.boolean(),
   rating: zod.number(),
   reviewCount: zod.number(),
+  referralCode: zod.string().nullish(),
+  creditBalance: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -633,6 +656,7 @@ export const FollowSellerResponse = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     }),
   ),
@@ -657,6 +681,8 @@ export const UnfollowSellerResponse = zod.object({
   isVerifiedSeller: zod.boolean(),
   rating: zod.number(),
   reviewCount: zod.number(),
+  referralCode: zod.string().nullish(),
+  creditBalance: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -682,6 +708,7 @@ export const UnfollowSellerResponse = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     }),
   ),
@@ -702,6 +729,8 @@ export const ListFollowedSellersResponseItem = zod.object({
   isVerifiedSeller: zod.boolean(),
   rating: zod.number(),
   reviewCount: zod.number(),
+  referralCode: zod.string().nullish(),
+  creditBalance: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -727,6 +756,7 @@ export const ListFollowedSellersResponseItem = zod.object({
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
       boostedUntil: zod.string().nullable(),
+      discountPercent: zod.number(),
       createdAt: zod.string(),
     }),
   ),
@@ -734,3 +764,84 @@ export const ListFollowedSellersResponseItem = zod.object({
 export const ListFollowedSellersResponse = zod.array(
   ListFollowedSellersResponseItem,
 );
+
+/**
+ * @summary Record that a new user joined using a seller's referral code
+ */
+export const createReferralSignupBodyCodeMin = 3;
+
+export const CreateReferralSignupBody = zod.object({
+  code: zod.string().min(createReferralSignupBodyCodeMin),
+  newUserName: zod.string().min(1),
+});
+
+/**
+ * @summary List a seller's referral signups
+ */
+export const ListSellerReferralsParams = zod.object({
+  name: zod.coerce.string(),
+});
+
+export const ListSellerReferralsResponseItem = zod.object({
+  id: zod.string(),
+  refererName: zod.string(),
+  newUserName: zod.string(),
+  code: zod.string(),
+  status: zod.enum(["pending", "granted", "denied"]),
+  creditsGranted: zod.number(),
+  decidedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListSellerReferralsResponse = zod.array(
+  ListSellerReferralsResponseItem,
+);
+
+/**
+ * @summary Admin — list every referral signup
+ */
+export const AdminListReferralSignupsHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const AdminListReferralSignupsResponseItem = zod.object({
+  id: zod.string(),
+  refererName: zod.string(),
+  newUserName: zod.string(),
+  code: zod.string(),
+  status: zod.enum(["pending", "granted", "denied"]),
+  creditsGranted: zod.number(),
+  decidedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const AdminListReferralSignupsResponse = zod.array(
+  AdminListReferralSignupsResponseItem,
+);
+
+/**
+ * @summary Admin — grant or deny credits for a referral signup
+ */
+export const AdminDecideReferralSignupParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const AdminDecideReferralSignupHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const adminDecideReferralSignupBodyCreditsMin = 0;
+
+export const AdminDecideReferralSignupBody = zod.object({
+  action: zod.enum(["grant", "deny"]),
+  credits: zod.number().min(adminDecideReferralSignupBodyCreditsMin).optional(),
+});
+
+export const AdminDecideReferralSignupResponse = zod.object({
+  id: zod.string(),
+  refererName: zod.string(),
+  newUserName: zod.string(),
+  code: zod.string(),
+  status: zod.enum(["pending", "granted", "denied"]),
+  creditsGranted: zod.number(),
+  decidedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});

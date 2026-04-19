@@ -25,8 +25,82 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { 
   ArrowLeft, ShieldCheck, ShieldAlert, Clock, Info, Check, X,
-  ShoppingBag, Sparkles, MapPin, Tag, Box, Camera, Video, Rocket, Loader2, ArrowLeftRight
+  ShoppingBag, Sparkles, MapPin, Tag, Box, Camera, Video, Rocket, Loader2, ArrowLeftRight, Percent
 } from "lucide-react";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useState, useMemo } from "react";
+import { loadPreferences } from "@/lib/preferences";
+
+function DiscountEditor({
+  currentDiscount,
+  onSave,
+}: {
+  currentDiscount: number;
+  onSave: (value: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(String(currentDiscount));
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setValue(String(currentDiscount));
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mb-6 rounded-full"
+          data-testid="button-edit-discount"
+        >
+          <Percent className="mr-1.5 h-3.5 w-3.5" />
+          {currentDiscount > 0 ? `Discount: ${currentDiscount}%` : "Set discount"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Set a discount</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <Label htmlFor="discount">Discount percent (0–90)</Label>
+          <Input
+            id="discount"
+            type="number"
+            min={0}
+            max={90}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            data-testid="input-discount"
+          />
+          <p className="text-xs text-muted-foreground">
+            Set to 0 to remove the discount.
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            data-testid="button-save-discount"
+            onClick={() => {
+              const n = Math.max(0, Math.min(90, Math.round(Number(value) || 0)));
+              onSave(n);
+              setOpen(false);
+            }}
+          >
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function ListingDetail() {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +111,7 @@ export default function ListingDetail() {
   const { data: sellerProfile } = useGetSellerProfile(listing?.sellerName ?? "");
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const me = useMemo(() => loadPreferences().displayName.trim(), []);
 
   if (isLoading) {
     return (
@@ -84,7 +159,7 @@ export default function ListingDetail() {
   const handleUpdateStatus = (status: "active" | "flagged" | "sold") => {
     updateListing.mutate({
       id: listing.id,
-      data: { status }
+      data: { status, actorName: me }
     }, {
       onSuccess: (data) => {
         // Optimistic cache update
@@ -131,7 +206,7 @@ export default function ListingDetail() {
   const handleVerify = (verificationStatus: "verified" | "flagged") => {
     updateListing.mutate({
       id: listing.id,
-      data: { verificationStatus }
+      data: { verificationStatus, actorName: me }
     }, {
       onSuccess: (data) => {
         queryClient.setQueryData(getGetListingQueryKey(listing.id), data);
@@ -146,6 +221,11 @@ export default function ListingDetail() {
   const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
   const boostCost = Math.round(listing.price * 0.10 * 100) / 100;
   const isBoosted = Boolean(listing.boostedUntil && new Date(listing.boostedUntil) > new Date());
+  const isOwner = me.length > 0 && me === listing.sellerName;
+  const discount = listing.discountPercent ?? 0;
+  const finalPrice = discount > 0
+    ? Math.round((listing.price * (100 - discount)) / 100 * 100) / 100
+    : listing.price;
 
   return (
     <Layout>
@@ -263,8 +343,46 @@ export default function ListingDetail() {
               {listing.title}
             </h1>
             <div className="flex items-end gap-3 mb-6">
-              <span className="text-3xl font-serif font-semibold text-foreground">${listing.price}</span>
+              <span className="text-3xl font-serif font-semibold text-foreground" data-testid="detail-price">
+                ${finalPrice}
+              </span>
+              {discount > 0 && (
+                <>
+                  <span className="text-lg text-muted-foreground line-through">${listing.price}</span>
+                  <Badge className="border-0 bg-rose-500 text-white" data-testid="discount-badge">
+                    -{discount}%
+                  </Badge>
+                </>
+              )}
             </div>
+            {isOwner && listing.status === "active" && (
+              <DiscountEditor
+                currentDiscount={discount}
+                onSave={(value) =>
+                  updateListing.mutate(
+                    { id: listing.id, data: { discountPercent: value, actorName: me } },
+                    {
+                      onSuccess: (data) => {
+                        queryClient.setQueryData(getGetListingQueryKey(listing.id), data);
+                        queryClient.invalidateQueries({ queryKey: getListListingsQueryKey() });
+                        toast({
+                          title: value > 0 ? "Discount applied" : "Discount removed",
+                          description:
+                            value > 0
+                              ? `${value}% off until you remove it.`
+                              : "Listing back to full price.",
+                        });
+                      },
+                      onError: () =>
+                        toast({
+                          title: "Couldn't update discount",
+                          variant: "destructive",
+                        }),
+                    },
+                  )
+                }
+              />
+            )}
 
             <div className="flex flex-wrap gap-2 text-sm">
               <Badge variant="outline" className="rounded-full px-3 font-medium bg-background">
@@ -300,7 +418,7 @@ export default function ListingDetail() {
                     href={`/sellers/${encodeURIComponent(listing.sellerName)}`}
                     className="font-serif text-xl font-medium text-foreground hover:underline"
                   >
-                    {listing.sellerName}'s Closet
+                    {listing.sellerName}
                   </Link>
                   <p className="text-sm text-muted-foreground flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" />

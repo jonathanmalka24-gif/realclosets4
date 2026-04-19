@@ -13,6 +13,8 @@ import ListItem from "@/pages/list-item";
 import SellerProfile from "@/pages/seller-profile";
 import Welcome from "@/pages/welcome";
 import TradesPage from "@/pages/trades";
+import FavoritesPage from "@/pages/favorites";
+import AdminPage from "@/pages/admin";
 import { hasOnboarded } from "@/lib/preferences";
 
 const queryClient = new QueryClient();
@@ -20,7 +22,7 @@ const queryClient = new QueryClient();
 function OnboardingGate() {
   const [location, setLocation] = useLocation();
   useEffect(() => {
-    if (location !== "/welcome" && !hasOnboarded()) {
+    if (location !== "/welcome" && location !== "/admin" && !hasOnboarded()) {
       setLocation("/welcome");
     }
   }, [location, setLocation]);
@@ -41,6 +43,8 @@ function Router() {
         <Route path="/shop" component={PersonalShop} />
         <Route path="/trades" component={TradesPage} />
         <Route path="/messages" component={Messages} />
+        <Route path="/favorites" component={FavoritesPage} />
+        <Route path="/admin" component={AdminPage} />
         <Route component={NotFound} />
       </Switch>
     </>

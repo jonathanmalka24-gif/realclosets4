@@ -62,6 +62,7 @@ export interface Listing {
   trustSignals: string[];
   riskFlags: string[];
   boostedUntil: string | null;
+  discountPercent: number;
   createdAt: string;
 }
 
@@ -90,6 +91,13 @@ export interface CreateListingInput {
 export interface UpdateListingInput {
   status?: ListingStatus;
   verificationStatus?: VerificationStatus;
+  /**
+   * @minimum 0
+   * @maximum 90
+   */
+  discountPercent?: number;
+  /** Display name of the requesting user; must match seller. */
+  actorName?: string;
 }
 
 export interface ClosetReport {
@@ -184,7 +192,50 @@ export interface SellerProfile {
   isVerifiedSeller: boolean;
   rating: number;
   reviewCount: number;
+  referralCode?: string | null;
+  creditBalance: number;
   listings: Listing[];
+}
+
+export type ReferralSignupStatus =
+  (typeof ReferralSignupStatus)[keyof typeof ReferralSignupStatus];
+
+export const ReferralSignupStatus = {
+  pending: "pending",
+  granted: "granted",
+  denied: "denied",
+} as const;
+
+export interface ReferralSignup {
+  id: string;
+  refererName: string;
+  newUserName: string;
+  code: string;
+  status: ReferralSignupStatus;
+  creditsGranted: number;
+  decidedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateReferralSignupInput {
+  /** @minLength 3 */
+  code: string;
+  /** @minLength 1 */
+  newUserName: string;
+}
+
+export type AdminDecideReferralInputAction =
+  (typeof AdminDecideReferralInputAction)[keyof typeof AdminDecideReferralInputAction];
+
+export const AdminDecideReferralInputAction = {
+  grant: "grant",
+  deny: "deny",
+} as const;
+
+export interface AdminDecideReferralInput {
+  action: AdminDecideReferralInputAction;
+  /** @minimum 0 */
+  credits?: number;
 }
 
 export type TradeStatus = (typeof TradeStatus)[keyof typeof TradeStatus];

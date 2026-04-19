@@ -71,6 +71,7 @@ export default function Welcome() {
   const { toast } = useToast();
   const [step, setStep] = useState(0);
   const [prefs, setPrefs] = useState<ClosetPreferences>(DEFAULT_PREFERENCES);
+  const [referralCode, setReferralCode] = useState("");
   const isEditing = useMemo(() => Boolean(loadPreferences().completedAt), []);
 
   useEffect(() => {
@@ -137,6 +138,33 @@ export default function Welcome() {
           ? "Your closet preferences have been saved."
           : "We'll use these to surface pieces and people you'll love.",
       });
+
+      const code = referralCode.trim();
+      if (!isEditing && code.length > 0) {
+        const base = (import.meta.env.BASE_URL ?? "/").replace(/\/$/, "");
+        void fetch(`${base}/api/referral-signups`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, newUserName: finalPrefs.displayName }),
+        })
+          .then(async (r) => {
+            if (r.ok) {
+              toast({
+                title: "Referral submitted",
+                description: "We'll review and credit your friend if it's valid.",
+              });
+            } else {
+              const data = await r.json().catch(() => ({}));
+              toast({
+                title: "Referral code not accepted",
+                description: data.message || "We couldn't validate that code.",
+                variant: "destructive",
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
       setLocation("/");
     }
   };
@@ -278,6 +306,24 @@ export default function Welcome() {
               <p className="text-xs text-muted-foreground">
                 {prefs.description.trim().length} characters · minimum 10
               </p>
+
+              {!isEditing && (
+                <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                    Got a referral code? (optional)
+                  </p>
+                  <Input
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="RC-XXXX-####"
+                    className="mt-2 h-11 rounded-xl font-mono"
+                    data-testid="input-referral-code"
+                  />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    We'll review and credit the seller who referred you.
+                  </p>
+                </div>
+              )}
             </>
           )}
 

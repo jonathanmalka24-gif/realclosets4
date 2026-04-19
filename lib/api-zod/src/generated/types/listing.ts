@@ -27,5 +27,6 @@ export interface Listing {
   trustSignals: string[];
   riskFlags: string[];
   boostedUntil: string | null;
+  discountPercent: number;
   createdAt: string;
 }

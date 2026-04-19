@@ -6,8 +6,36 @@ import { CreateListingDialog } from "@/components/create-listing-dialog";
 import { ListingCard } from "@/components/listing-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Star, Users, ShieldCheck, Camera, Pencil, Loader2 } from "lucide-react";
+import { Plus, Star, Users, ShieldCheck, Camera, Pencil, Loader2, Gift, Copy, Check } from "lucide-react";
+import { toast } from "sonner";
 import { loadPreferences, type ClosetPreferences } from "@/lib/preferences";
+
+function ReferralCodePill({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      toast.success("Referral code copied");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Couldn't copy");
+    }
+  };
+  return (
+    <div className="flex items-center gap-2 self-start">
+      <code
+        className="rounded-full border border-amber-300/60 bg-background px-3 py-1.5 font-mono text-sm font-semibold tracking-wider text-foreground"
+        data-testid="referral-code"
+      >
+        {code}
+      </code>
+      <Button size="sm" variant="outline" className="rounded-full" onClick={onCopy} data-testid="button-copy-referral">
+        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      </Button>
+    </div>
+  );
+}
 
 function StarRating({ rating, reviewCount }: { rating: number; reviewCount: number }) {
   const full = Math.floor(rating);
@@ -78,7 +106,7 @@ export default function PersonalShop() {
                     className="font-serif text-2xl font-medium md:text-3xl"
                     data-testid="shop-name"
                   >
-                    {shopName ? `${shopName}'s Closet` : "Your Closet"}
+                    {shopName || "Your shop"}
                   </h1>
                   {profile?.isVerifiedSeller && (
                     <span
@@ -146,6 +174,31 @@ export default function PersonalShop() {
             </div>
           </CardContent>
         </Card>
+
+        {profile?.referralCode && (
+          <Card className="border-amber-200/70 bg-gradient-to-br from-amber-50 to-rose-50 dark:from-amber-950/20 dark:to-rose-950/20">
+            <CardContent className="flex flex-col gap-3 p-6 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-amber-100 text-amber-700">
+                  <Gift className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg font-medium">Your referral code</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Share with friends. When they sign up & we approve it, you earn store credit.
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Credit balance:{" "}
+                    <strong className="font-semibold text-foreground" data-testid="credit-balance">
+                      ${(profile.creditBalance ?? 0).toFixed(2)}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+              <ReferralCodePill code={profile.referralCode} />
+            </CardContent>
+          </Card>
+        )}
 
         <div>
           <div className="mb-3 flex items-baseline justify-between">

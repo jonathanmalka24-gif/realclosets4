@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SavedSearches } from "@/components/saved-searches";
 import { FollowedSellers } from "@/components/followed-sellers";
-import { Pencil, Sparkles } from "lucide-react";
+import { Pencil, Sparkles, Heart } from "lucide-react";
 import {
   CATEGORY_OPTIONS,
   STYLE_OPTIONS,
@@ -182,6 +182,27 @@ export default function Account() {
         </div>
 
         {prefs && <PreferencesCard prefs={prefs} />}
+
+        <Card className="border-border/70">
+          <CardContent className="flex items-center justify-between gap-4 p-6">
+            <div className="flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-full bg-rose-100 text-rose-600">
+                <Heart className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-serif text-xl font-medium">Favorites</h2>
+                <p className="text-sm text-muted-foreground">
+                  Pieces you've saved for later.
+                </p>
+              </div>
+            </div>
+            <Link href="/favorites">
+              <Button variant="outline" size="sm" className="rounded-full" data-testid="link-favorites">
+                View favorites
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
 
         <FollowedSellers />
 
