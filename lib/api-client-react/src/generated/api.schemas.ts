@@ -138,3 +138,41 @@ export interface BuyerRecommendation {
   score: number;
   reasons: string[];
 }
+
+export type OfferStatus = (typeof OfferStatus)[keyof typeof OfferStatus];
+
+export const OfferStatus = {
+  pending: "pending",
+  accepted: "accepted",
+  declined: "declined",
+  withdrawn: "withdrawn",
+} as const;
+
+export interface Offer {
+  id: string;
+  listingId: string;
+  buyerName: string;
+  amount: number;
+  message: string;
+  status: OfferStatus;
+  createdAt: string;
+}
+
+export interface CreateOfferInput {
+  /** @minLength 1 */
+  buyerName: string;
+  /** @minimum 1 */
+  amount: number;
+  message?: string;
+}
+
+export interface SellerProfile {
+  name: string;
+  bio: string;
+  followerCount: number;
+  listingCount: number;
+  soldCount: number;
+  isFollowing: boolean;
+  joinedAt: string;
+  listings: Listing[];
+}

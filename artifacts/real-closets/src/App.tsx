@@ -9,6 +9,7 @@ import Account from "@/pages/account";
 import PersonalShop from "@/pages/personal-shop";
 import Messages from "@/pages/messages";
 import ListItem from "@/pages/list-item";
+import SellerProfile from "@/pages/seller-profile";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/listings/:id" component={ListingDetail} />
       <Route path="/list" component={ListItem} />
+      <Route path="/sellers/:name" component={SellerProfile} />
       <Route path="/account" component={Account} />
       <Route path="/shop" component={PersonalShop} />
       <Route path="/messages" component={Messages} />

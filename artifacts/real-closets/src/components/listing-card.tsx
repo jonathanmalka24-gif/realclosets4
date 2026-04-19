@@ -1,83 +1,56 @@
 import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Listing } from "@workspace/api-client-react/src/generated/api.schemas";
-import { formatDistanceToNow } from "date-fns";
-import { ShieldCheck, ShieldAlert, Clock } from "lucide-react";
+import type { Listing } from "@workspace/api-client-react";
+import { ShieldCheck } from "lucide-react";
 
 interface ListingCardProps {
   listing: Listing;
-  recommendationReasons?: string[];
 }
 
-export function ListingCard({ listing, recommendationReasons = [] }: ListingCardProps) {
+export function ListingCard({ listing }: ListingCardProps) {
   const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
 
   return (
-    <Link href={`/listings/${listing.id}`} className="group block">
-      <Card className="overflow-hidden border-0 shadow-none bg-transparent h-full flex flex-col">
-        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted mb-3 md:mb-4 border border-border/50 group-hover:shadow-md transition-all duration-300">
-          <img 
-            src={imageUrl} 
-            alt={listing.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
+    <div className="group flex flex-col">
+      <Link href={`/listings/${listing.id}`} className="block">
+        <Card className="overflow-hidden border-0 bg-transparent shadow-none">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-border/50 bg-muted">
+            <img
+              src={imageUrl}
+              alt={listing.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            {listing.status === "sold" && (
+              <Badge className="absolute left-3 top-3 border-0 bg-foreground text-background shadow-sm">SOLD</Badge>
+            )}
             {listing.verificationStatus === "verified" && (
-              <Badge className="bg-primary text-primary-foreground border-0 shadow-sm gap-1 pl-1.5 font-medium">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <Badge className="absolute right-3 top-3 gap-1 border-0 bg-background/90 text-foreground shadow-sm">
+                <ShieldCheck className="h-3 w-3 text-primary" />
                 Verified
               </Badge>
             )}
-            {listing.verificationStatus === "needs_review" && (
-              <Badge variant="secondary" className="bg-accent text-accent-foreground border-0 shadow-sm gap-1 pl-1.5 font-medium">
-                <Clock className="w-3.5 h-3.5" />
-                Reviewing
-              </Badge>
-            )}
-            {listing.verificationStatus === "flagged" && (
-              <Badge variant="destructive" className="shadow-sm gap-1 pl-1.5 font-medium">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                Flagged
-              </Badge>
-            )}
-            {listing.status === "sold" && (
-              <Badge className="bg-foreground text-background border-0 shadow-sm">
-                SOLD
-              </Badge>
-            )}
           </div>
-
-          <div className="absolute bottom-3 left-3 right-3">
-            <div className="space-y-2">
-              {recommendationReasons[0] && (
-                <div className="bg-secondary/95 text-secondary-foreground backdrop-blur-sm px-3 py-1.5 rounded-full border border-border/40 text-[11px] font-semibold line-clamp-1 shadow-sm">
-                  {recommendationReasons[0]}
-                </div>
-              )}
-              <div className="bg-background/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-border/50 text-xs text-muted-foreground line-clamp-2">
-                <span className="font-medium text-foreground">{listing.sellerName}'s</span> closet • {listing.whySelling.slice(0, 40)}...
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <CardContent className="p-0 flex flex-col flex-grow">
-          <div className="flex justify-between items-start mb-1 gap-2">
-            <h3 className="font-medium text-foreground text-sm md:text-base truncate">{listing.brand}</h3>
-            <span className="font-serif font-semibold text-base md:text-lg text-foreground">${listing.price}</span>
-          </div>
-          <p className="text-xs md:text-sm text-muted-foreground truncate mb-2">{listing.title}</p>
-          <div className="mt-auto flex flex-wrap items-center text-[10px] md:text-xs text-muted-foreground font-medium uppercase tracking-wider gap-1.5 md:gap-2">
-            <span>{listing.size}</span>
-            <span className="w-1 h-1 rounded-full bg-border"></span>
-            <span>{listing.condition}</span>
-            <span className="w-1 h-1 rounded-full bg-border"></span>
-            <span>{formatDistanceToNow(new Date(listing.createdAt))} ago</span>
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+          <CardContent className="px-0 pt-3">
+            <p className="text-sm font-medium text-foreground line-clamp-1">{listing.title}</p>
+            <p className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground line-clamp-1">
+              {listing.brand} · Size {listing.size}
+            </p>
+            <p className="mt-2 font-serif text-base font-semibold text-foreground">${listing.price}</p>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link
+        href={`/sellers/${encodeURIComponent(listing.sellerName)}`}
+        className="mt-2 flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-secondary/30 font-serif text-[11px] font-semibold text-foreground">
+          {listing.sellerName.charAt(0)}
+        </span>
+        <span className="font-medium text-foreground">{listing.sellerName}</span>
+        <span>·</span>
+        <span className="line-clamp-1">{listing.wornCount}</span>
+      </Link>
+    </div>
   );
 }

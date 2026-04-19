@@ -250,3 +250,211 @@ export const GetBuyerRecommendationsResponseItem = zod.object({
 export const GetBuyerRecommendationsResponse = zod.array(
   GetBuyerRecommendationsResponseItem,
 );
+
+/**
+ * @summary List offers on a listing
+ */
+export const ListListingOffersParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const ListListingOffersResponseItem = zod.object({
+  id: zod.string(),
+  listingId: zod.string(),
+  buyerName: zod.string(),
+  amount: zod.number(),
+  message: zod.string(),
+  status: zod.enum(["pending", "accepted", "declined", "withdrawn"]),
+  createdAt: zod.string(),
+});
+export const ListListingOffersResponse = zod.array(
+  ListListingOffersResponseItem,
+);
+
+/**
+ * @summary Make an offer on a listing
+ */
+export const CreateListingOfferParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const CreateListingOfferBody = zod.object({
+  buyerName: zod.string().min(1),
+  amount: zod.number().min(1),
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Get a seller profile and their listings
+ */
+export const GetSellerProfileParams = zod.object({
+  name: zod.coerce.string(),
+});
+
+export const GetSellerProfileResponse = zod.object({
+  name: zod.string(),
+  bio: zod.string(),
+  followerCount: zod.number(),
+  listingCount: zod.number(),
+  soldCount: zod.number(),
+  isFollowing: zod.boolean(),
+  joinedAt: zod.string(),
+  listings: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      brand: zod.string(),
+      size: zod.string(),
+      category: zod.string(),
+      price: zod.number(),
+      condition: zod.string(),
+      sellerName: zod.string(),
+      whySelling: zod.string(),
+      wornCount: zod.string(),
+      verificationCode: zod.string(),
+      verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+      status: zod.enum(["draft", "active", "flagged", "sold"]),
+      proof: zod.object({
+        frontPhoto: zod.string(),
+        backPhoto: zod.string(),
+        tagPhoto: zod.string(),
+        motionVideo: zod.string(),
+        codeIncluded: zod.boolean(),
+      }),
+      trustSignals: zod.array(zod.string()),
+      riskFlags: zod.array(zod.string()),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Follow a seller
+ */
+export const FollowSellerParams = zod.object({
+  name: zod.coerce.string(),
+});
+
+export const FollowSellerResponse = zod.object({
+  name: zod.string(),
+  bio: zod.string(),
+  followerCount: zod.number(),
+  listingCount: zod.number(),
+  soldCount: zod.number(),
+  isFollowing: zod.boolean(),
+  joinedAt: zod.string(),
+  listings: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      brand: zod.string(),
+      size: zod.string(),
+      category: zod.string(),
+      price: zod.number(),
+      condition: zod.string(),
+      sellerName: zod.string(),
+      whySelling: zod.string(),
+      wornCount: zod.string(),
+      verificationCode: zod.string(),
+      verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+      status: zod.enum(["draft", "active", "flagged", "sold"]),
+      proof: zod.object({
+        frontPhoto: zod.string(),
+        backPhoto: zod.string(),
+        tagPhoto: zod.string(),
+        motionVideo: zod.string(),
+        codeIncluded: zod.boolean(),
+      }),
+      trustSignals: zod.array(zod.string()),
+      riskFlags: zod.array(zod.string()),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Unfollow a seller
+ */
+export const UnfollowSellerParams = zod.object({
+  name: zod.coerce.string(),
+});
+
+export const UnfollowSellerResponse = zod.object({
+  name: zod.string(),
+  bio: zod.string(),
+  followerCount: zod.number(),
+  listingCount: zod.number(),
+  soldCount: zod.number(),
+  isFollowing: zod.boolean(),
+  joinedAt: zod.string(),
+  listings: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      brand: zod.string(),
+      size: zod.string(),
+      category: zod.string(),
+      price: zod.number(),
+      condition: zod.string(),
+      sellerName: zod.string(),
+      whySelling: zod.string(),
+      wornCount: zod.string(),
+      verificationCode: zod.string(),
+      verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+      status: zod.enum(["draft", "active", "flagged", "sold"]),
+      proof: zod.object({
+        frontPhoto: zod.string(),
+        backPhoto: zod.string(),
+        tagPhoto: zod.string(),
+        motionVideo: zod.string(),
+        codeIncluded: zod.boolean(),
+      }),
+      trustSignals: zod.array(zod.string()),
+      riskFlags: zod.array(zod.string()),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Sellers the current viewer follows
+ */
+export const ListFollowedSellersResponseItem = zod.object({
+  name: zod.string(),
+  bio: zod.string(),
+  followerCount: zod.number(),
+  listingCount: zod.number(),
+  soldCount: zod.number(),
+  isFollowing: zod.boolean(),
+  joinedAt: zod.string(),
+  listings: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      brand: zod.string(),
+      size: zod.string(),
+      category: zod.string(),
+      price: zod.number(),
+      condition: zod.string(),
+      sellerName: zod.string(),
+      whySelling: zod.string(),
+      wornCount: zod.string(),
+      verificationCode: zod.string(),
+      verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+      status: zod.enum(["draft", "active", "flagged", "sold"]),
+      proof: zod.object({
+        frontPhoto: zod.string(),
+        backPhoto: zod.string(),
+        tagPhoto: zod.string(),
+        motionVideo: zod.string(),
+        codeIncluded: zod.boolean(),
+      }),
+      trustSignals: zod.array(zod.string()),
+      riskFlags: zod.array(zod.string()),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+export const ListFollowedSellersResponse = zod.array(
+  ListFollowedSellersResponseItem,
+);

@@ -1,5 +1,13 @@
 import { useParams, Link } from "wouter";
-import { useGetListing, useUpdateListing, getGetListingQueryKey } from "@workspace/api-client-react";
+import {
+  useGetListing,
+  useUpdateListing,
+  useGetSellerProfile,
+  useListListingOffers,
+  getGetListingQueryKey,
+} from "@workspace/api-client-react";
+import { OfferDialog } from "@/components/offer-dialog";
+import { FollowButton } from "@/components/follow-button";
 import { useQueryClient } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -16,6 +24,8 @@ export default function ListingDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: listing, isLoading, isError } = useGetListing(id || "");
   const updateListing = useUpdateListing();
+  const { data: offers } = useListListingOffers(id || "");
+  const { data: sellerProfile } = useGetSellerProfile(listing?.sellerName ?? "");
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -213,15 +223,29 @@ export default function ListingDetail() {
             
             <div className="relative z-10">
               <div className="flex items-center gap-4 mb-6">
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-secondary/40 to-primary/20 flex items-center justify-center text-foreground font-serif text-xl border border-border shadow-sm">
+                <Link
+                  href={`/sellers/${encodeURIComponent(listing.sellerName)}`}
+                  className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-secondary/40 to-primary/20 font-serif text-xl text-foreground border border-border shadow-sm"
+                >
                   {listing.sellerName.charAt(0)}
-                </div>
-                <div>
-                  <p className="font-serif text-xl font-medium text-foreground">{listing.sellerName}'s Closet</p>
+                </Link>
+                <div className="flex-1">
+                  <Link
+                    href={`/sellers/${encodeURIComponent(listing.sellerName)}`}
+                    className="font-serif text-xl font-medium text-foreground hover:underline"
+                  >
+                    {listing.sellerName}'s Closet
+                  </Link>
                   <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" /> True secondhand seller
+                    <MapPin className="w-3.5 h-3.5" />
+                    {sellerProfile
+                      ? `${sellerProfile.followerCount} follower${sellerProfile.followerCount === 1 ? "" : "s"} · ${sellerProfile.listingCount} listed`
+                      : "True secondhand seller"}
                   </p>
                 </div>
+                {sellerProfile && (
+                  <FollowButton sellerName={listing.sellerName} isFollowing={sellerProfile.isFollowing} />
+                )}
               </div>
 
               <div className="space-y-5">
@@ -278,12 +302,49 @@ export default function ListingDetail() {
 
           {/* Action Area */}
           <div className="mt-auto space-y-6">
-            <div className="flex gap-4">
-              <Button size="lg" className="flex-1 rounded-full text-base shadow-sm" disabled={listing.status !== "active" || listing.verificationStatus === "flagged"}>
+            <div className="flex gap-3">
+              <Button
+                size="lg"
+                className="flex-1 rounded-full text-base shadow-sm"
+                disabled={listing.status !== "active" || listing.verificationStatus === "flagged"}
+              >
                 <ShoppingBag className="w-5 h-5 mr-2" />
                 {listing.status === "sold" ? "Already Sold" : "Buy Now"}
               </Button>
+              <OfferDialog
+                listingId={listing.id}
+                askingPrice={listing.price}
+                sellerName={listing.sellerName}
+                disabled={listing.status !== "active"}
+              >
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full text-base"
+                  disabled={listing.status !== "active"}
+                >
+                  Make Offer
+                </Button>
+              </OfferDialog>
             </div>
+
+            {offers && offers.length > 0 && (
+              <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Recent offers
+                </p>
+                <ul className="space-y-2 text-sm">
+                  {offers.slice(0, 3).map((offer) => (
+                    <li key={offer.id} className="flex items-center justify-between">
+                      <span className="text-foreground">
+                        <span className="font-medium">{offer.buyerName}</span> offered ${offer.amount}
+                      </span>
+                      <span className="text-xs uppercase tracking-wider text-muted-foreground">{offer.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <p className="text-xs text-center text-muted-foreground">
               Listed {formatDistanceToNow(new Date(listing.createdAt))} ago

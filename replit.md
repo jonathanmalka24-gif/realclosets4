@@ -31,6 +31,9 @@ Real Closets positions itself as “real closets, not stores.” The MVP support
 - Listing-level verification states: needs review, verified, flagged
 - Inventory-size based anti-reseller mechanics through active listing limits
 - Humanizing seller context such as why the seller is selling and how often the item was worn
+- Seller profiles at `/sellers/:name` with follow/unfollow and a list of followed sellers
+- Buyer offers on listings with a recent-offers panel on the listing detail page
+- Endless browse home feed (no marketing) with "From their closet to yours" tagline and seller-forward listing cards
 
 ## Key Commands
 
@@ -49,3 +52,6 @@ Real Closets positions itself as “real closets, not stores.” The MVP support
 - `artifacts/real-closets/src/App.tsx` — Real Closets frontend entry and routes
 - `artifacts/real-closets/src/pages/home.tsx` — buyer recommendation feed
 - `artifacts/real-closets/src/pages/list-item.tsx` — listing entry page
+- `artifacts/real-closets/src/pages/seller-profile.tsx` — seller profile page with follow button and listings
+- `artifacts/real-closets/src/components/offer-dialog.tsx` — buyer offer entry dialog
+- `artifacts/real-closets/src/components/follow-button.tsx` — follow/unfollow toggle for seller profiles

@@ -29,6 +29,13 @@ export const buyerActivityTypeEnum = pgEnum("buyer_activity_type", [
   "purchase",
 ]);
 
+export const offerStatusEnum = pgEnum("offer_status", [
+  "pending",
+  "accepted",
+  "declined",
+  "withdrawn",
+]);
+
 export const listingsTable = pgTable("listings", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
@@ -79,6 +86,25 @@ export const buyerActivityTable = pgTable("buyer_activity", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const offersTable = pgTable("offers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  listingId: uuid("listing_id")
+    .notNull()
+    .references(() => listingsTable.id, { onDelete: "cascade" }),
+  buyerName: text("buyer_name").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  message: text("message").notNull().default(""),
+  status: offerStatusEnum("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sellerFollowsTable = pgTable("seller_follows", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  sellerName: text("seller_name").notNull(),
+  followerName: text("follower_name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertListingSchema = createInsertSchema(listingsTable).omit({
   id: true,
   createdAt: true,
@@ -94,9 +120,23 @@ export const insertBuyerActivitySchema = createInsertSchema(buyerActivityTable).
   createdAt: true,
 });
 
+export const insertOfferSchema = createInsertSchema(offersTable).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSellerFollowSchema = createInsertSchema(sellerFollowsTable).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertListing = z.infer<typeof insertListingSchema>;
 export type Listing = typeof listingsTable.$inferSelect;
 export type InsertSavedSearch = z.infer<typeof insertSavedSearchSchema>;
 export type SavedSearch = typeof savedSearchesTable.$inferSelect;
 export type InsertBuyerActivity = z.infer<typeof insertBuyerActivitySchema>;
 export type BuyerActivity = typeof buyerActivityTable.$inferSelect;
+export type InsertOffer = z.infer<typeof insertOfferSchema>;
+export type Offer = typeof offersTable.$inferSelect;
+export type InsertSellerFollow = z.infer<typeof insertSellerFollowSchema>;
+export type SellerFollow = typeof sellerFollowsTable.$inferSelect;

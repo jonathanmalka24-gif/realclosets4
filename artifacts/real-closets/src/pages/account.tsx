@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, User, Star } from "lucide-react";
 import { SavedSearches } from "@/components/saved-searches";
+import { FollowedSellers } from "@/components/followed-sellers";
 
 export default function Account() {
   return (
@@ -39,6 +40,8 @@ export default function Account() {
             </div>
           </CardContent>
         </Card>
+
+        <FollowedSellers />
 
         <SavedSearches />
 

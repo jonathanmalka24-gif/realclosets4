@@ -18,6 +18,10 @@ tags:
     description: Saved search and alert operations
   - name: buyer
     description: Buyer personalization operations
+  - name: offers
+    description: Offer-making operations
+  - name: sellers
+    description: Seller profile and follow operations
 paths:
   /healthz:
     get:
@@ -223,6 +227,134 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/BuyerRecommendation"
+  /listings/{id}/offers:
+    get:
+      operationId: listListingOffers
+      tags: [offers]
+      summary: List offers on a listing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Offers returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
+    post:
+      operationId: createListingOffer
+      tags: [offers]
+      summary: Make an offer on a listing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOfferInput"
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+        "400":
+          description: Invalid offer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /sellers/{name}:
+    get:
+      operationId: getSellerProfile
+      tags: [sellers]
+      summary: Get a seller profile and their listings
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Seller returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerProfile"
+        "404":
+          description: Seller not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /sellers/{name}/follow:
+    post:
+      operationId: followSeller
+      tags: [sellers]
+      summary: Follow a seller
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Seller followed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerProfile"
+    delete:
+      operationId: unfollowSeller
+      tags: [sellers]
+      summary: Unfollow a seller
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Seller unfollowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerProfile"
+  /sellers/following:
+    get:
+      operationId: listFollowedSellers
+      tags: [sellers]
+      summary: Sellers the current viewer follows
+      responses:
+        "200":
+          description: Followed sellers returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SellerProfile"
 components:
   schemas:
     HealthStatus:
@@ -478,3 +610,75 @@ components:
         - listing
         - score
         - reasons
+    OfferStatus:
+      type: string
+      enum: [pending, accepted, declined, withdrawn]
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+        listingId:
+          type: string
+        buyerName:
+          type: string
+        amount:
+          type: number
+        message:
+          type: string
+        status:
+          $ref: "#/components/schemas/OfferStatus"
+        createdAt:
+          type: string
+      required:
+        - id
+        - listingId
+        - buyerName
+        - amount
+        - message
+        - status
+        - createdAt
+    CreateOfferInput:
+      type: object
+      properties:
+        buyerName:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+          minimum: 1
+        message:
+          type: string
+      required:
+        - buyerName
+        - amount
+    SellerProfile:
+      type: object
+      properties:
+        name:
+          type: string
+        bio:
+          type: string
+        followerCount:
+          type: number
+        listingCount:
+          type: number
+        soldCount:
+          type: number
+        isFollowing:
+          type: boolean
+        joinedAt:
+          type: string
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+      required:
+        - name
+        - bio
+        - followerCount
+        - listingCount
+        - soldCount
+        - isFollowing
+        - joinedAt
+        - listings

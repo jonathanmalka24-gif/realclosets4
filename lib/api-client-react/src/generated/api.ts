@@ -20,11 +20,14 @@ import type {
   BuyerRecommendation,
   ClosetReport,
   CreateListingInput,
+  CreateOfferInput,
   CreateSavedSearchInput,
   ErrorResponse,
   HealthStatus,
   Listing,
+  Offer,
   SavedSearch,
+  SellerProfile,
   TrustActivity,
   UpdateListingInput,
 } from "./api.schemas";
@@ -912,6 +915,510 @@ export function useGetBuyerRecommendations<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetBuyerRecommendationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List offers on a listing
+ */
+export const getListListingOffersUrl = (id: string) => {
+  return `/api/listings/${id}/offers`;
+};
+
+export const listListingOffers = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Offer[]> => {
+  return customFetch<Offer[]>(getListListingOffersUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListListingOffersQueryKey = (id: string) => {
+  return [`/api/listings/${id}/offers`] as const;
+};
+
+export const getListListingOffersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listListingOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listListingOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListListingOffersQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listListingOffers>>
+  > = ({ signal }) => listListingOffers(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listListingOffers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListListingOffersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listListingOffers>>
+>;
+export type ListListingOffersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List offers on a listing
+ */
+
+export function useListListingOffers<
+  TData = Awaited<ReturnType<typeof listListingOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listListingOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListListingOffersQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Make an offer on a listing
+ */
+export const getCreateListingOfferUrl = (id: string) => {
+  return `/api/listings/${id}/offers`;
+};
+
+export const createListingOffer = async (
+  id: string,
+  createOfferInput: CreateOfferInput,
+  options?: RequestInit,
+): Promise<Offer> => {
+  return customFetch<Offer>(getCreateListingOfferUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createOfferInput),
+  });
+};
+
+export const getCreateListingOfferMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createListingOffer>>,
+    TError,
+    { id: string; data: BodyType<CreateOfferInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createListingOffer>>,
+  TError,
+  { id: string; data: BodyType<CreateOfferInput> },
+  TContext
+> => {
+  const mutationKey = ["createListingOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createListingOffer>>,
+    { id: string; data: BodyType<CreateOfferInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createListingOffer(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateListingOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createListingOffer>>
+>;
+export type CreateListingOfferMutationBody = BodyType<CreateOfferInput>;
+export type CreateListingOfferMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Make an offer on a listing
+ */
+export const useCreateListingOffer = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createListingOffer>>,
+    TError,
+    { id: string; data: BodyType<CreateOfferInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createListingOffer>>,
+  TError,
+  { id: string; data: BodyType<CreateOfferInput> },
+  TContext
+> => {
+  return useMutation(getCreateListingOfferMutationOptions(options));
+};
+
+/**
+ * @summary Get a seller profile and their listings
+ */
+export const getGetSellerProfileUrl = (name: string) => {
+  return `/api/sellers/${name}`;
+};
+
+export const getSellerProfile = async (
+  name: string,
+  options?: RequestInit,
+): Promise<SellerProfile> => {
+  return customFetch<SellerProfile>(getGetSellerProfileUrl(name), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSellerProfileQueryKey = (name: string) => {
+  return [`/api/sellers/${name}`] as const;
+};
+
+export const getGetSellerProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSellerProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSellerProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSellerProfileQueryKey(name);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSellerProfile>>
+  > = ({ signal }) => getSellerProfile(name, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!name,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSellerProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSellerProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSellerProfile>>
+>;
+export type GetSellerProfileQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a seller profile and their listings
+ */
+
+export function useGetSellerProfile<
+  TData = Awaited<ReturnType<typeof getSellerProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  name: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSellerProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSellerProfileQueryOptions(name, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Follow a seller
+ */
+export const getFollowSellerUrl = (name: string) => {
+  return `/api/sellers/${name}/follow`;
+};
+
+export const followSeller = async (
+  name: string,
+  options?: RequestInit,
+): Promise<SellerProfile> => {
+  return customFetch<SellerProfile>(getFollowSellerUrl(name), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getFollowSellerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof followSeller>>,
+    TError,
+    { name: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof followSeller>>,
+  TError,
+  { name: string },
+  TContext
+> => {
+  const mutationKey = ["followSeller"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof followSeller>>,
+    { name: string }
+  > = (props) => {
+    const { name } = props ?? {};
+
+    return followSeller(name, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FollowSellerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof followSeller>>
+>;
+
+export type FollowSellerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Follow a seller
+ */
+export const useFollowSeller = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof followSeller>>,
+    TError,
+    { name: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof followSeller>>,
+  TError,
+  { name: string },
+  TContext
+> => {
+  return useMutation(getFollowSellerMutationOptions(options));
+};
+
+/**
+ * @summary Unfollow a seller
+ */
+export const getUnfollowSellerUrl = (name: string) => {
+  return `/api/sellers/${name}/follow`;
+};
+
+export const unfollowSeller = async (
+  name: string,
+  options?: RequestInit,
+): Promise<SellerProfile> => {
+  return customFetch<SellerProfile>(getUnfollowSellerUrl(name), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getUnfollowSellerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unfollowSeller>>,
+    TError,
+    { name: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unfollowSeller>>,
+  TError,
+  { name: string },
+  TContext
+> => {
+  const mutationKey = ["unfollowSeller"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unfollowSeller>>,
+    { name: string }
+  > = (props) => {
+    const { name } = props ?? {};
+
+    return unfollowSeller(name, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnfollowSellerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unfollowSeller>>
+>;
+
+export type UnfollowSellerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Unfollow a seller
+ */
+export const useUnfollowSeller = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unfollowSeller>>,
+    TError,
+    { name: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof unfollowSeller>>,
+  TError,
+  { name: string },
+  TContext
+> => {
+  return useMutation(getUnfollowSellerMutationOptions(options));
+};
+
+/**
+ * @summary Sellers the current viewer follows
+ */
+export const getListFollowedSellersUrl = () => {
+  return `/api/sellers/following`;
+};
+
+export const listFollowedSellers = async (
+  options?: RequestInit,
+): Promise<SellerProfile[]> => {
+  return customFetch<SellerProfile[]>(getListFollowedSellersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListFollowedSellersQueryKey = () => {
+  return [`/api/sellers/following`] as const;
+};
+
+export const getListFollowedSellersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFollowedSellers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listFollowedSellers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListFollowedSellersQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listFollowedSellers>>
+  > = ({ signal }) => listFollowedSellers({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFollowedSellers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListFollowedSellersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFollowedSellers>>
+>;
+export type ListFollowedSellersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Sellers the current viewer follows
+ */
+
+export function useListFollowedSellers<
+  TData = Awaited<ReturnType<typeof listFollowedSellers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listFollowedSellers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListFollowedSellersQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

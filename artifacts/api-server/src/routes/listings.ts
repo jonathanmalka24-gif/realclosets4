@@ -1,18 +1,29 @@
 import { Router, type IRouter } from "express";
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import {
   GetBuyerRecommendationsResponse,
   CreateSavedSearchBody,
   CreateListingBody,
+  CreateListingOfferBody,
+  CreateListingOfferParams,
   DeleteSavedSearchParams,
   DeleteSavedSearchResponse,
+  FollowSellerParams,
+  FollowSellerResponse,
   GetClosetReportResponse,
   GetListingParams,
   GetListingResponse,
+  GetSellerProfileParams,
+  GetSellerProfileResponse,
+  ListFollowedSellersResponse,
+  ListListingOffersParams,
+  ListListingOffersResponse,
   ListSavedSearchesResponse,
   ListSavedSearchesResponseItem,
   ListListingsResponse,
   ListTrustActivityResponse,
+  UnfollowSellerParams,
+  UnfollowSellerResponse,
   UpdateListingBody,
   UpdateListingParams,
   UpdateListingResponse,
@@ -21,11 +32,17 @@ import {
   buyerActivityTable,
   db,
   listingsTable,
+  offersTable,
   savedSearchesTable,
+  sellerFollowsTable,
   type BuyerActivity,
   type Listing,
+  type Offer,
   type SavedSearch,
+  type SellerFollow,
 } from "@workspace/db";
+
+const VIEWER_NAME = "you";
 
 const router: IRouter = Router();
 
@@ -477,11 +494,16 @@ router.get("/trust/activity", async (_req, res, next) => {
     await ensureSeeded();
     const listings = await db.select().from(listingsTable).orderBy(desc(listingsTable.createdAt));
     const activity = listings.flatMap((listing) => {
-      const messages = [
+      const messages: Array<{
+        id: string;
+        message: string;
+        severity: "positive" | "neutral" | "warning";
+        createdAt: string;
+      }> = [
         {
           id: `${listing.id}-proof`,
           message: `${listing.title} submitted front, back, tag, and motion proof.`,
-          severity: "positive" as const,
+          severity: "positive",
           createdAt: listing.createdAt.toISOString(),
         },
       ];
@@ -490,7 +512,7 @@ router.get("/trust/activity", async (_req, res, next) => {
         messages.push({
           id: `${listing.id}-risk`,
           message: `${listing.title} was flagged for ${listing.riskFlags[0].toLowerCase()}.`,
-          severity: "warning" as const,
+          severity: "warning",
           createdAt: listing.createdAt.toISOString(),
         });
       }
@@ -534,6 +556,222 @@ router.post("/saved-searches", async (req, res, next) => {
     const listings = await db.select().from(listingsTable);
 
     res.status(201).json(toApiSavedSearch(search, listings));
+  } catch (error) {
+    next(error);
+  }
+});
+
+const toApiOffer = (offer: Offer) => ({
+  id: offer.id,
+  listingId: offer.listingId,
+  buyerName: offer.buyerName,
+  amount: Number(offer.amount),
+  message: offer.message,
+  status: offer.status,
+  createdAt: offer.createdAt.toISOString(),
+});
+
+const maskBuyerName = (name: string) => {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return "Buyer";
+  const first = trimmed[0]!.toUpperCase();
+  const lastSpace = trimmed.lastIndexOf(" ");
+  const lastInitial = lastSpace > 0 && trimmed[lastSpace + 1] ? trimmed[lastSpace + 1]!.toUpperCase() + "." : "";
+  return lastInitial ? `${first}. ${lastInitial}` : `${first}.`;
+};
+
+const toPublicOffer = (offer: Offer) => ({
+  ...toApiOffer(offer),
+  buyerName: maskBuyerName(offer.buyerName),
+  message: "",
+});
+
+const buildSellerProfile = async (sellerName: string) => {
+  const sellerListings = await db
+    .select()
+    .from(listingsTable)
+    .where(eq(listingsTable.sellerName, sellerName))
+    .orderBy(desc(listingsTable.createdAt));
+
+  if (sellerListings.length === 0) {
+    return null;
+  }
+
+  const [followers, follow] = await Promise.all([
+    db
+      .select({ value: count() })
+      .from(sellerFollowsTable)
+      .where(eq(sellerFollowsTable.sellerName, sellerName)),
+    db
+      .select()
+      .from(sellerFollowsTable)
+      .where(
+        and(
+          eq(sellerFollowsTable.sellerName, sellerName),
+          eq(sellerFollowsTable.followerName, VIEWER_NAME),
+        ),
+      ),
+  ]);
+
+  const soldCount = sellerListings.filter((listing) => listing.status === "sold").length;
+  const oldest = sellerListings[sellerListings.length - 1];
+
+  const reasons = sellerListings
+    .map((listing) => listing.whySelling)
+    .filter(Boolean);
+  const bio = reasons[0]
+    ? `“${reasons[0]}” — and ${sellerListings.length} more pieces from a real closet.`
+    : `${sellerListings.length} pieces from a real closet.`;
+
+  return {
+    name: sellerName,
+    bio,
+    followerCount: followers[0]?.value ?? 0,
+    listingCount: sellerListings.length,
+    soldCount,
+    isFollowing: follow.length > 0,
+    joinedAt: oldest.createdAt.toISOString(),
+    listings: sellerListings.map(toApiListing),
+  };
+};
+
+router.get("/listings/:id/offers", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { id } = ListListingOffersParams.parse(req.params);
+    const offers = await db
+      .select()
+      .from(offersTable)
+      .where(eq(offersTable.listingId, id))
+      .orderBy(desc(offersTable.createdAt));
+
+    res.json(ListListingOffersResponse.parse(offers.map(toPublicOffer)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/listings/:id/offers", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { id } = CreateListingOfferParams.parse(req.params);
+    const body = CreateListingOfferBody.parse(req.body);
+
+    const [listing] = await db.select().from(listingsTable).where(eq(listingsTable.id, id));
+
+    if (!listing) {
+      res.status(404).json({ message: "Listing not found" });
+      return;
+    }
+
+    if (listing.status !== "active") {
+      res.status(400).json({ message: "Offers are only allowed on active listings." });
+      return;
+    }
+
+    if (body.amount > listing.price * 1.5) {
+      res.status(400).json({ message: "Offer is unrealistically above the asking price." });
+      return;
+    }
+
+    const [offer] = await db
+      .insert(offersTable)
+      .values({
+        listingId: id,
+        buyerName: body.buyerName,
+        amount: body.amount,
+        message: body.message ?? "",
+        status: "pending",
+      })
+      .returning();
+
+    res.status(201).json(toApiOffer(offer));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/sellers/following", async (_req, res, next) => {
+  try {
+    await ensureSeeded();
+    const follows = await db
+      .select()
+      .from(sellerFollowsTable)
+      .where(eq(sellerFollowsTable.followerName, VIEWER_NAME))
+      .orderBy(desc(sellerFollowsTable.createdAt));
+
+    const profiles = await Promise.all(follows.map((follow) => buildSellerProfile(follow.sellerName)));
+    res.json(ListFollowedSellersResponse.parse(profiles.filter((profile): profile is NonNullable<typeof profile> => profile != null)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/sellers/:name", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { name } = GetSellerProfileParams.parse(req.params);
+    const profile = await buildSellerProfile(name);
+
+    if (!profile) {
+      res.status(404).json({ message: "Seller not found" });
+      return;
+    }
+
+    res.json(GetSellerProfileResponse.parse(profile));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/sellers/:name/follow", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { name } = FollowSellerParams.parse(req.params);
+
+    const profileBefore = await buildSellerProfile(name);
+    if (!profileBefore) {
+      res.status(404).json({ message: "Seller not found" });
+      return;
+    }
+
+    const existing = await db
+      .select()
+      .from(sellerFollowsTable)
+      .where(
+        and(eq(sellerFollowsTable.sellerName, name), eq(sellerFollowsTable.followerName, VIEWER_NAME)),
+      );
+
+    if (existing.length === 0) {
+      await db.insert(sellerFollowsTable).values({ sellerName: name, followerName: VIEWER_NAME });
+    }
+
+    const profile = await buildSellerProfile(name);
+    res.json(FollowSellerResponse.parse(profile));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/sellers/:name/follow", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { name } = UnfollowSellerParams.parse(req.params);
+
+    await db
+      .delete(sellerFollowsTable)
+      .where(
+        and(eq(sellerFollowsTable.sellerName, name), eq(sellerFollowsTable.followerName, VIEWER_NAME)),
+      );
+
+    const profile = await buildSellerProfile(name);
+
+    if (!profile) {
+      res.status(404).json({ message: "Seller not found" });
+      return;
+    }
+
+    res.json(UnfollowSellerResponse.parse(profile));
   } catch (error) {
     next(error);
   }
