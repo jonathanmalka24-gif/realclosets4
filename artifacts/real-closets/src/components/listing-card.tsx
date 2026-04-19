@@ -16,7 +16,7 @@ export function ListingCard({ listing }: ListingCardProps) {
   return (
     <Link href={`/listings/${listing.id}`} className="group block">
       <Card className="overflow-hidden border-0 shadow-none bg-transparent h-full flex flex-col">
-        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted mb-4 border border-border/50 group-hover:shadow-md transition-all duration-300">
+        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted mb-3 md:mb-4 border border-border/50 group-hover:shadow-md transition-all duration-300">
           <img 
             src={imageUrl} 
             alt={listing.title}
@@ -57,12 +57,12 @@ export function ListingCard({ listing }: ListingCardProps) {
         </div>
 
         <CardContent className="p-0 flex flex-col flex-grow">
-          <div className="flex justify-between items-start mb-1">
-            <h3 className="font-medium text-foreground text-base truncate pr-4">{listing.brand}</h3>
-            <span className="font-serif font-semibold text-lg text-foreground">${listing.price}</span>
+          <div className="flex justify-between items-start mb-1 gap-2">
+            <h3 className="font-medium text-foreground text-sm md:text-base truncate">{listing.brand}</h3>
+            <span className="font-serif font-semibold text-base md:text-lg text-foreground">${listing.price}</span>
           </div>
-          <p className="text-sm text-muted-foreground truncate mb-2">{listing.title}</p>
-          <div className="mt-auto flex items-center text-xs text-muted-foreground font-medium uppercase tracking-wider gap-2">
+          <p className="text-xs md:text-sm text-muted-foreground truncate mb-2">{listing.title}</p>
+          <div className="mt-auto flex flex-wrap items-center text-[10px] md:text-xs text-muted-foreground font-medium uppercase tracking-wider gap-1.5 md:gap-2">
             <span>{listing.size}</span>
             <span className="w-1 h-1 rounded-full bg-border"></span>
             <span>{listing.condition}</span>

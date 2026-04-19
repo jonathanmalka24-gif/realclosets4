@@ -1,55 +1,73 @@
 import React from "react";
-import { Link } from "wouter";
-import { Search, Heart, User, ShoppingBag } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Search, User, ShoppingBag, MessageCircle, Store, Grid3X3 } from "lucide-react";
+
+const navItems = [
+  { href: "/", label: "Listings", icon: Grid3X3 },
+  { href: "/account", label: "Account", icon: User },
+  { href: "/shop", label: "Personal Shop", icon: Store },
+  { href: "/messages", label: "Messages", icon: MessageCircle },
+];
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background">
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
+    <div className="min-h-[100dvh] flex flex-col bg-background pb-20">
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <div className="container mx-auto px-4 py-3 flex flex-col gap-3 md:h-20 md:flex-row md:items-center md:justify-between md:py-0">
+          <div className="flex items-center justify-between gap-4">
             <Link href="/" className="flex items-center gap-2">
               <span className="font-serif text-2xl font-bold text-primary tracking-tighter">Real Closets</span>
             </Link>
-            <nav className="hidden md:flex gap-6">
-              <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Women</Link>
-              <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Men</Link>
-              <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Vintage</Link>
-            </nav>
+            <ShoppingBag className="h-5 w-5 text-foreground md:hidden" />
           </div>
           
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center relative">
-              <Search className="w-4 h-4 absolute left-3 text-muted-foreground" />
-              <input 
-                type="search" 
-                placeholder="Search brands, items, closets..." 
-                className="h-10 w-64 rounded-full bg-muted/50 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+          <div className="flex flex-1 items-center md:max-w-xl">
+            <div className="relative w-full">
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                placeholder="Search brands, items, closets"
+                className="h-11 w-full rounded-full bg-muted/70 pl-11 pr-4 text-sm border border-border/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all"
               />
             </div>
-            <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
-              <Heart className="w-5 h-5 text-foreground" />
-            </button>
-            <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
-              <ShoppingBag className="w-5 h-5 text-foreground" />
-            </button>
-            <button className="w-10 h-10 flex items-center justify-center rounded-full bg-muted/50 border border-border">
-              <User className="w-5 h-5 text-foreground" />
-            </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className="flex-1 container mx-auto px-4 py-6 md:py-8">
         {children}
       </main>
 
-      <footer className="border-t py-12 bg-card mt-auto">
+      <footer className="hidden md:block border-t py-12 bg-card mt-auto">
         <div className="container mx-auto px-4 text-center text-muted-foreground">
           <p className="font-serif text-xl font-bold text-foreground mb-4">Real Closets</p>
           <p className="text-sm max-w-md mx-auto">True secondhand clothing from real people. Verified, personal, and authentic.</p>
         </div>
       </footer>
+
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="mx-auto grid max-w-3xl grid-cols-4 px-2 pb-[env(safe-area-inset-bottom)]">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location === item.href || (item.href === "/" && location.startsWith("/listings"));
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-semibold transition-colors ${
+                  isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-5 w-5 ${isActive ? "stroke-[2.5]" : ""}`} />
+                <span className="leading-tight text-center">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

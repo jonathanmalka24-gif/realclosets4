@@ -1,4 +1,4 @@
-import { useListListings, useGetClosetReport, useListTrustActivity } from "@workspace/api-client-react";
+import { useListListings } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { ListingCard } from "@/components/listing-card";
 import { CreateListingDialog } from "@/components/create-listing-dialog";
@@ -11,12 +11,12 @@ export default function Home() {
 
   return (
     <Layout>
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-5 mb-8 md:mb-12">
         <div className="max-w-2xl">
-          <h1 className="text-4xl md:text-5xl font-serif font-medium mb-4 text-foreground leading-tight">
+          <h1 className="text-3xl md:text-5xl font-serif font-medium mb-3 md:mb-4 text-foreground leading-tight">
             Discover real pieces from real people.
           </h1>
-          <p className="text-lg text-muted-foreground">
+          <p className="text-base md:text-lg text-muted-foreground">
             No dropshippers. No boutique stores. Just authentic secondhand clothing straight from someone else's closet to yours.
           </p>
         </div>
@@ -28,7 +28,7 @@ export default function Home() {
         </CreateListingDialog>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         <div className="lg:col-span-8 xl:col-span-9 space-y-8">
           <div className="flex items-center justify-between border-b pb-4">
             <h2 className="text-2xl font-serif font-medium flex items-center gap-2">
@@ -42,7 +42,7 @@ export default function Home() {
           </div>
 
           {isLoadingListings ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {[1, 2, 3, 4, 5, 6].map(i => (
                 <div key={i} className="animate-pulse space-y-4">
                   <div className="bg-muted aspect-[3/4] rounded-2xl"></div>
@@ -52,7 +52,7 @@ export default function Home() {
               ))}
             </div>
           ) : listings && listings.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {listings.map(listing => (
                 <ListingCard key={listing.id} listing={listing} />
               ))}
