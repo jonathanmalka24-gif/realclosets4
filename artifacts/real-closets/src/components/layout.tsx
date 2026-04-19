@@ -1,6 +1,37 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, User, ShoppingBag, MessageCircle, Store, Home, RefreshCw, Tag, PlusCircle } from "lucide-react";
+import { Search, User, ShoppingBag, MessageCircle, Store, Home, RefreshCw, Tag, PlusCircle, Sun, Moon } from "lucide-react";
+
+function ThemeToggle() {
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const stored = localStorage.getItem("realclosets-theme");
+    const prefersDark = stored
+      ? stored === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setIsDark(prefersDark);
+    document.documentElement.classList.toggle("dark", prefersDark);
+  }, []);
+
+  const toggle = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("realclosets-theme", next ? "dark" : "light");
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className="grid h-9 w-9 place-items-center rounded-full border border-border/60 bg-background text-foreground transition-colors hover:bg-muted"
+    >
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
+  );
+}
 
 const navItems = [
   { href: "/", label: "For You", icon: Home },
@@ -32,7 +63,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </span>
               </span>
             </Link>
-            <ShoppingBag className="h-5 w-5 text-foreground md:hidden" />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <ShoppingBag className="h-5 w-5 text-foreground md:hidden" />
+            </div>
           </div>
           
           <div className="flex flex-1 items-center md:max-w-xl">

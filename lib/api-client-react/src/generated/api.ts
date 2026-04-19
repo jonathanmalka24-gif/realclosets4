@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BoostListingInput,
   BuyerRecommendation,
   ClosetReport,
   CreateListingInput,
@@ -1095,6 +1096,93 @@ export const useCreateListingOffer = <
   TContext
 > => {
   return useMutation(getCreateListingOfferMutationOptions(options));
+};
+
+/**
+ * @summary Boost a listing for 7 days
+ */
+export const getBoostListingUrl = (id: string) => {
+  return `/api/listings/${id}/boost`;
+};
+
+export const boostListing = async (
+  id: string,
+  boostListingInput: BoostListingInput,
+  options?: RequestInit,
+): Promise<Listing> => {
+  return customFetch<Listing>(getBoostListingUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(boostListingInput),
+  });
+};
+
+export const getBoostListingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof boostListing>>,
+    TError,
+    { id: string; data: BodyType<BoostListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof boostListing>>,
+  TError,
+  { id: string; data: BodyType<BoostListingInput> },
+  TContext
+> => {
+  const mutationKey = ["boostListing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof boostListing>>,
+    { id: string; data: BodyType<BoostListingInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return boostListing(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BoostListingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof boostListing>>
+>;
+export type BoostListingMutationBody = BodyType<BoostListingInput>;
+export type BoostListingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Boost a listing for 7 days
+ */
+export const useBoostListing = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof boostListing>>,
+    TError,
+    { id: string; data: BodyType<BoostListingInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof boostListing>>,
+  TError,
+  { id: string; data: BodyType<BoostListingInput> },
+  TContext
+> => {
+  return useMutation(getBoostListingMutationOptions(options));
 };
 
 /**

@@ -282,6 +282,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /listings/{id}/boost:
+    post:
+      operationId: boostListing
+      tags: [listings]
+      summary: Boost a listing for 7 days
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoostListingInput"
+      responses:
+        "200":
+          description: Listing boosted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "403":
+          description: Caller is not the seller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Listing cannot be boosted (not active or already boosted)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /sellers/{name}:
     get:
       operationId: getSellerProfile
@@ -371,6 +413,13 @@ components:
           type: string
       required:
         - message
+    BoostListingInput:
+      type: object
+      required: [sellerName]
+      properties:
+        sellerName:
+          type: string
+          description: Must match the listing's seller (acts as ownership check)
     ListingStatus:
       type: string
       enum: [draft, active, flagged, sold]
@@ -435,6 +484,9 @@ components:
           type: array
           items:
             type: string
+        boostedUntil:
+          type: string
+          nullable: true
         createdAt:
           type: string
       required:
@@ -454,6 +506,7 @@ components:
         - proof
         - trustSignals
         - riskFlags
+        - boostedUntil
         - createdAt
     CreateListingInput:
       type: object

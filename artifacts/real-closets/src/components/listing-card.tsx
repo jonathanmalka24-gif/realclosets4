@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Listing } from "@workspace/api-client-react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Rocket } from "lucide-react";
 
 interface ListingCardProps {
   listing: Listing;
@@ -10,6 +10,7 @@ interface ListingCardProps {
 
 export function ListingCard({ listing }: ListingCardProps) {
   const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
+  const isBoosted = Boolean(listing.boostedUntil && new Date(listing.boostedUntil) > new Date());
 
   return (
     <div className="group flex flex-col">
@@ -28,6 +29,12 @@ export function ListingCard({ listing }: ListingCardProps) {
               <Badge className="absolute right-3 top-3 gap-1 border-0 bg-background/90 text-foreground shadow-sm">
                 <ShieldCheck className="h-3 w-3 text-primary" />
                 Verified
+              </Badge>
+            )}
+            {isBoosted && (
+              <Badge className="absolute left-3 bottom-3 gap-1 border-0 bg-secondary text-secondary-foreground shadow-sm">
+                <Rocket className="h-3 w-3" />
+                Boosted
               </Badge>
             )}
           </div>

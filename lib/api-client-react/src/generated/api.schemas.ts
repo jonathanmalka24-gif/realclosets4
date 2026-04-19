@@ -13,6 +13,11 @@ export interface ErrorResponse {
   message: string;
 }
 
+export interface BoostListingInput {
+  /** Must match the listing's seller (acts as ownership check) */
+  sellerName: string;
+}
+
 export type ListingStatus = (typeof ListingStatus)[keyof typeof ListingStatus];
 
 export const ListingStatus = {
@@ -56,6 +61,7 @@ export interface Listing {
   proof: ProofSet;
   trustSignals: string[];
   riskFlags: string[];
+  boostedUntil: string | null;
   createdAt: string;
 }
 

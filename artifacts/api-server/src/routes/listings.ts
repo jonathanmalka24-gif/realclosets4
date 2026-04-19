@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, count, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   GetBuyerRecommendationsResponse,
   CreateSavedSearchBody,
@@ -176,6 +177,7 @@ const toApiListing = (listing: Listing) =>
   GetListingResponse.parse({
     ...listing,
     price: Number(listing.price),
+    boostedUntil: listing.boostedUntil ? listing.boostedUntil.toISOString() : null,
     createdAt: listing.createdAt.toISOString(),
   });
 
@@ -245,6 +247,8 @@ const scoreForBuyer = (listing: Listing, savedSearches: SavedSearch[], activity:
   return { score, reasons: Array.from(reasons).slice(0, 3) };
 };
 
+const SEED_SELLERS = starterListings.map((listing) => listing.sellerName);
+
 const ensureSeeded = async () => {
   if (seeded) {
     return;
@@ -256,24 +260,6 @@ const ensureSeeded = async () => {
   }
 
   seedPromise = (async () => {
-    const [result] = await db.select({ value: count() }).from(listingsTable);
-
-    if ((result?.value ?? 0) === 0) {
-      await db.insert(listingsTable).values(starterListings);
-    }
-
-    const [savedSearchResult] = await db.select({ value: count() }).from(savedSearchesTable);
-
-    if ((savedSearchResult?.value ?? 0) === 0) {
-      await db.insert(savedSearchesTable).values(starterSavedSearches);
-    }
-
-    const [buyerActivityResult] = await db.select({ value: count() }).from(buyerActivityTable);
-
-    if ((buyerActivityResult?.value ?? 0) === 0) {
-      await db.insert(buyerActivityTable).values(starterBuyerActivity);
-    }
-
     seeded = true;
   })();
 
@@ -339,8 +325,51 @@ const normalizeProof = (body: ReturnType<typeof CreateListingBody.parse>) => ({
 router.get("/listings", async (_req, res, next) => {
   try {
     await ensureSeeded();
-    const listings = await db.select().from(listingsTable).orderBy(desc(listingsTable.createdAt));
+    const now = new Date();
+    const listings = await db
+      .select()
+      .from(listingsTable)
+      .orderBy(
+        sql`(${listingsTable.boostedUntil} IS NOT NULL AND ${listingsTable.boostedUntil} > ${now}) DESC`,
+        desc(listingsTable.createdAt),
+      );
     res.json(ListListingsResponse.parse(listings.map(toApiListing)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+const boostListingBodySchema = z.object({ sellerName: z.string().min(1) });
+
+router.post("/listings/:id/boost", async (req, res, next) => {
+  try {
+    await ensureSeeded();
+    const { id } = GetListingParams.parse(req.params);
+    const { sellerName } = boostListingBodySchema.parse(req.body);
+    const [listing] = await db.select().from(listingsTable).where(eq(listingsTable.id, id));
+    if (!listing) {
+      res.status(404).json({ message: "Listing not found" });
+      return;
+    }
+    if (listing.sellerName.toLowerCase() !== sellerName.toLowerCase()) {
+      res.status(403).json({ message: "Only the seller can boost this listing" });
+      return;
+    }
+    if (listing.status !== "active") {
+      res.status(409).json({ message: "Only active listings can be boosted" });
+      return;
+    }
+    if (listing.boostedUntil && listing.boostedUntil > new Date()) {
+      res.status(409).json({ message: "Listing is already boosted" });
+      return;
+    }
+    const boostedUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const [updated] = await db
+      .update(listingsTable)
+      .set({ boostedUntil })
+      .where(eq(listingsTable.id, id))
+      .returning();
+    res.json(GetListingResponse.parse(toApiListing(updated)));
   } catch (error) {
     next(error);
   }

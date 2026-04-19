@@ -41,6 +41,7 @@ export const ListListingsResponseItem = zod.object({
   }),
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
+  boostedUntil: zod.string().nullable(),
   createdAt: zod.string(),
 });
 export const ListListingsResponse = zod.array(ListListingsResponseItem);
@@ -101,6 +102,7 @@ export const GetListingResponse = zod.object({
   }),
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
+  boostedUntil: zod.string().nullable(),
   createdAt: zod.string(),
 });
 
@@ -141,6 +143,7 @@ export const UpdateListingResponse = zod.object({
   }),
   trustSignals: zod.array(zod.string()),
   riskFlags: zod.array(zod.string()),
+  boostedUntil: zod.string().nullable(),
   createdAt: zod.string(),
 });
 
@@ -242,6 +245,7 @@ export const GetBuyerRecommendationsResponseItem = zod.object({
     }),
     trustSignals: zod.array(zod.string()),
     riskFlags: zod.array(zod.string()),
+    boostedUntil: zod.string().nullable(),
     createdAt: zod.string(),
   }),
   score: zod.number(),
@@ -285,6 +289,46 @@ export const CreateListingOfferBody = zod.object({
 });
 
 /**
+ * @summary Boost a listing for 7 days
+ */
+export const BoostListingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const BoostListingBody = zod.object({
+  sellerName: zod
+    .string()
+    .describe("Must match the listing's seller (acts as ownership check)"),
+});
+
+export const BoostListingResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  brand: zod.string(),
+  size: zod.string(),
+  category: zod.string(),
+  price: zod.number(),
+  condition: zod.string(),
+  sellerName: zod.string(),
+  whySelling: zod.string(),
+  wornCount: zod.string(),
+  verificationCode: zod.string(),
+  verificationStatus: zod.enum(["needs_review", "verified", "flagged"]),
+  status: zod.enum(["draft", "active", "flagged", "sold"]),
+  proof: zod.object({
+    frontPhoto: zod.string(),
+    backPhoto: zod.string(),
+    tagPhoto: zod.string(),
+    motionVideo: zod.string(),
+    codeIncluded: zod.boolean(),
+  }),
+  trustSignals: zod.array(zod.string()),
+  riskFlags: zod.array(zod.string()),
+  boostedUntil: zod.string().nullable(),
+  createdAt: zod.string(),
+});
+
+/**
  * @summary Get a seller profile and their listings
  */
 export const GetSellerProfileParams = zod.object({
@@ -323,6 +367,7 @@ export const GetSellerProfileResponse = zod.object({
       }),
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
+      boostedUntil: zod.string().nullable(),
       createdAt: zod.string(),
     }),
   ),
@@ -367,6 +412,7 @@ export const FollowSellerResponse = zod.object({
       }),
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
+      boostedUntil: zod.string().nullable(),
       createdAt: zod.string(),
     }),
   ),
@@ -411,6 +457,7 @@ export const UnfollowSellerResponse = zod.object({
       }),
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
+      boostedUntil: zod.string().nullable(),
       createdAt: zod.string(),
     }),
   ),
@@ -451,6 +498,7 @@ export const ListFollowedSellersResponseItem = zod.object({
       }),
       trustSignals: zod.array(zod.string()),
       riskFlags: zod.array(zod.string()),
+      boostedUntil: zod.string().nullable(),
       createdAt: zod.string(),
     }),
   ),

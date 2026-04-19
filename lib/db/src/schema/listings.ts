@@ -63,6 +63,7 @@ export const listingsTable = pgTable("listings", {
     .notNull(),
   trustSignals: jsonb("trust_signals").$type<string[]>().notNull(),
   riskFlags: jsonb("risk_flags").$type<string[]>().notNull(),
+  boostedUntil: timestamp("boosted_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -1,20 +1,5 @@
 import { Layout } from "@/components/layout";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { MessageCircle, ShieldCheck } from "lucide-react";
-
-const messages = [
-  {
-    name: "Jonah",
-    item: "Cream cotton camp shirt",
-    text: "Happy to send another tag photo with today's code.",
-  },
-  {
-    name: "Maya",
-    item: "Faded black denim jacket",
-    text: "I can show the sleeve cuffs in a quick motion clip.",
-  },
-];
+import { MessageCircle } from "lucide-react";
 
 export default function Messages() {
   return (
@@ -25,27 +10,15 @@ export default function Messages() {
           <h1 className="mt-2 text-3xl font-medium md:text-5xl">Buyer and seller chats</h1>
         </div>
 
-        <div className="space-y-3">
-          {messages.map((message) => (
-            <Card key={message.name} className="transition-colors hover:bg-muted/30">
-              <CardContent className="flex items-start gap-4 p-5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <MessageCircle className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-semibold">{message.name}</p>
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">{message.item}</p>
-                  <p className="mt-2 text-sm">{message.text}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="rounded-3xl border border-dashed border-border/70 bg-muted/30 px-6 py-16 text-center">
+          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-background text-muted-foreground">
+            <MessageCircle className="h-5 w-5" />
+          </div>
+          <p className="text-base font-medium text-foreground">No messages yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Conversations with buyers and sellers will appear here once you start chatting on a listing.
+          </p>
         </div>
-
-        <Button variant="outline" className="w-full rounded-full">Start a new message</Button>
       </div>
     </Layout>
   );

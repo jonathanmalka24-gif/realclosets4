@@ -4,8 +4,15 @@ import {
   useUpdateListing,
   useGetSellerProfile,
   useListListingOffers,
+  useBoostListing,
   getGetListingQueryKey,
+  getListListingsQueryKey,
 } from "@workspace/api-client-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { OfferDialog } from "@/components/offer-dialog";
 import { FollowButton } from "@/components/follow-button";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,13 +24,14 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { 
   ArrowLeft, ShieldCheck, ShieldAlert, Clock, Info, Check, X,
-  ShoppingBag, Sparkles, MapPin, Tag, Box
+  ShoppingBag, Sparkles, MapPin, Tag, Box, Camera, Video, Rocket, Loader2
 } from "lucide-react";
 
 export default function ListingDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: listing, isLoading, isError } = useGetListing(id || "");
   const updateListing = useUpdateListing();
+  const boostListing = useBoostListing();
   const { data: offers } = useListListingOffers(id || "");
   const { data: sellerProfile } = useGetSellerProfile(listing?.sellerName ?? "");
   const queryClient = useQueryClient();
@@ -95,6 +103,30 @@ export default function ListingDetail() {
     });
   };
 
+  const handleBoost = () => {
+    if (!listing) return;
+    boostListing.mutate(
+      { id: listing.id, data: { sellerName: listing.sellerName } },
+      {
+        onSuccess: (data) => {
+          queryClient.setQueryData(getGetListingQueryKey(listing.id), data);
+          queryClient.invalidateQueries({ queryKey: getListListingsQueryKey() });
+          toast({
+            title: "Listing boosted",
+            description: `Your item is now featured for 7 days. Charged $${(Math.round(listing.price * 0.10 * 100) / 100).toFixed(2)}.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Boost failed",
+            description: "Could not boost this listing. Please try again.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
+
   const handleVerify = (verificationStatus: "verified" | "flagged") => {
     updateListing.mutate({
       id: listing.id,
@@ -111,6 +143,8 @@ export default function ListingDetail() {
   };
 
   const imageUrl = listing.proof?.frontPhoto || `https://api.dicebear.com/7.x/shapes/svg?seed=${listing.id}&backgroundColor=E5E0D8`;
+  const boostCost = Math.round(listing.price * 0.10 * 100) / 100;
+  const isBoosted = Boolean(listing.boostedUntil && new Date(listing.boostedUntil) > new Date());
 
   return (
     <Layout>
@@ -134,10 +168,41 @@ export default function ListingDetail() {
             {/* Status Overlays */}
             <div className="absolute top-4 left-4 flex flex-col gap-2">
               {listing.verificationStatus === "verified" && (
-                <Badge className="bg-primary text-primary-foreground border-0 shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
-                  <ShieldCheck className="w-4 h-4" />
-                  Verified Authentic
-                </Badge>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button type="button" className="inline-flex">
+                      <Badge className="cursor-pointer bg-primary text-primary-foreground border-0 shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
+                        <ShieldCheck className="w-4 h-4" />
+                        Verified Authentic
+                        <Info className="ml-1 h-3 w-3 opacity-80" />
+                      </Badge>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 text-sm" side="bottom" align="start">
+                    <p className="font-semibold mb-2">How camera proof works</p>
+                    <p className="text-muted-foreground mb-3">
+                      Every seller films their item live with four required captures so buyers know it actually exists in their closet.
+                    </p>
+                    <ul className="space-y-2">
+                      <li className="flex items-start gap-2">
+                        <Camera className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="font-medium">Front + code</span> &mdash; the item beside a handwritten verification phrase.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Camera className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="font-medium">Back</span> &mdash; reverse view to show real wear.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="font-medium">Tag</span> &mdash; brand and size label up close.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Video className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="font-medium">Motion</span> &mdash; a short video of the item moving in their hands.</span>
+                      </li>
+                    </ul>
+                  </PopoverContent>
+                </Popover>
               )}
               {listing.verificationStatus === "needs_review" && (
                 <Badge variant="secondary" className="bg-accent text-accent-foreground border-0 shadow-sm gap-1.5 pl-2 py-1 text-sm font-medium">
@@ -326,6 +391,36 @@ export default function ListingDetail() {
                   Make Offer
                 </Button>
               </OfferDialog>
+            </div>
+
+            <div className="rounded-2xl border border-border/60 bg-secondary/5 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary/20 text-secondary-foreground">
+                    <Rocket className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {isBoosted ? "Boosted listing" : "Boost this listing"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {isBoosted
+                        ? `Featured for ${formatDistanceToNow(new Date(listing.boostedUntil!))} more`
+                        : `Featured at the top of the home feed for 7 days. Cost: $${boostCost.toFixed(2)} (10% of price).`}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant={isBoosted ? "outline" : "secondary"}
+                  className="rounded-full whitespace-nowrap"
+                  onClick={handleBoost}
+                  disabled={boostListing.isPending || isBoosted || listing.status !== "active"}
+                >
+                  {boostListing.isPending && <Loader2 className="mr-2 h-3 w-3 animate-spin" />}
+                  {isBoosted ? "Active" : `Boost · $${boostCost.toFixed(2)}`}
+                </Button>
+              </div>
             </div>
 
             {offers && offers.length > 0 && (

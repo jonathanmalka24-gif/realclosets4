@@ -26,5 +26,6 @@ export interface Listing {
   proof: ProofSet;
   trustSignals: string[];
   riskFlags: string[];
+  boostedUntil: string | null;
   createdAt: string;
 }
