@@ -15,6 +15,7 @@ export type Category = "tops" | "bottoms" | "outerwear" | "dresses" | "shoes" | 
 
 export interface ClosetPreferences {
   displayName: string;
+  age: number | null;
   description: string;
   profilePicture: string;
   favoriteBrands: string[];
@@ -32,6 +33,7 @@ const STORAGE_KEY = "realclosets-preferences";
 
 export const DEFAULT_PREFERENCES: ClosetPreferences = {
   displayName: "",
+  age: null,
   description: "",
   profilePicture: "",
   favoriteBrands: [],

@@ -23,7 +23,7 @@ import {
   type StyleVibe,
 } from "@/lib/preferences";
 
-const STEPS = ["You", "Closet bio", "Brands", "Style", "Sizes", "Closet"] as const;
+const STEPS = ["Open shop", "About you", "Brands", "Style", "Sizes", "Hunting for"] as const;
 
 const MAX_AVATAR_BYTES = 1_500_000;
 
@@ -89,10 +89,18 @@ export default function Welcome() {
   };
 
   const canAdvance = useMemo(() => {
-    if (step === 0) return prefs.displayName.trim().length >= 2;
+    if (step === 0) {
+      return (
+        prefs.displayName.trim().length >= 2 &&
+        prefs.profilePicture.startsWith("data:image/") &&
+        prefs.age !== null &&
+        prefs.age >= 13 &&
+        prefs.age <= 120
+      );
+    }
     if (step === 1) return prefs.description.trim().length >= 10;
     return true;
-  }, [step, prefs.displayName, prefs.description]);
+  }, [step, prefs.displayName, prefs.description, prefs.profilePicture, prefs.age]);
 
   const handleAvatarChange = async (file: File | undefined) => {
     if (!file) return;
@@ -165,24 +173,49 @@ export default function Welcome() {
                   <Sparkles className="h-5 w-5" />
                 </div>
                 <div>
-                  <h1 className="font-serif text-2xl font-medium md:text-3xl">What should we call you?</h1>
+                  <h1 className="font-serif text-2xl font-medium md:text-3xl">Open your shop</h1>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    This is the name on your closet — buyers will see it on listings and your profile.
+                    Name your closet, tell us your age, and add a profile picture so buyers know there's a real person behind the listings.
                   </p>
                 </div>
               </div>
-              <Input
-                value={prefs.displayName}
-                onChange={(e) => update("displayName", e.target.value)}
-                placeholder="e.g. Sam from Brooklyn"
-                className="h-12 rounded-xl text-base"
-                data-testid="input-display-name"
-                autoFocus
-              />
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Shop name
+                </p>
+                <Input
+                  value={prefs.displayName}
+                  onChange={(e) => update("displayName", e.target.value)}
+                  placeholder="e.g. Sam from Brooklyn"
+                  className="h-12 rounded-xl text-base"
+                  data-testid="input-display-name"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Age
+                </p>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={13}
+                  max={120}
+                  value={prefs.age ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    update("age", v === "" ? null : Math.max(0, Math.min(150, Number(v))));
+                  }}
+                  placeholder="You must be 13 or older"
+                  className="h-12 rounded-xl text-base"
+                  data-testid="input-age"
+                />
+              </div>
 
               <div className="pt-2">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Profile picture (optional)
+                  Profile picture <span className="text-rose-500">*</span>
                 </p>
                 <div className="flex items-center gap-4">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted">

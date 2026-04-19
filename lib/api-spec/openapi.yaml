@@ -820,11 +820,14 @@ components:
         - name
         - bio
         - followerCount
+        - followingCount
         - listingCount
         - soldCount
         - isFollowing
         - joinedAt
         - isVerifiedSeller
+        - rating
+        - reviewCount
         - listings
       properties:
         name:
@@ -832,6 +835,8 @@ components:
         bio:
           type: string
         followerCount:
+          type: number
+        followingCount:
           type: number
         listingCount:
           type: number
@@ -843,6 +848,10 @@ components:
           type: string
         isVerifiedSeller:
           type: boolean
+        rating:
+          type: number
+        reviewCount:
+          type: number
         listings:
           type: array
           items:

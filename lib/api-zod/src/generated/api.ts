@@ -551,11 +551,14 @@ export const GetSellerProfileResponse = zod.object({
   name: zod.string(),
   bio: zod.string(),
   followerCount: zod.number(),
+  followingCount: zod.number(),
   listingCount: zod.number(),
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
   isVerifiedSeller: zod.boolean(),
+  rating: zod.number(),
+  reviewCount: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -597,11 +600,14 @@ export const FollowSellerResponse = zod.object({
   name: zod.string(),
   bio: zod.string(),
   followerCount: zod.number(),
+  followingCount: zod.number(),
   listingCount: zod.number(),
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
   isVerifiedSeller: zod.boolean(),
+  rating: zod.number(),
+  reviewCount: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -643,11 +649,14 @@ export const UnfollowSellerResponse = zod.object({
   name: zod.string(),
   bio: zod.string(),
   followerCount: zod.number(),
+  followingCount: zod.number(),
   listingCount: zod.number(),
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
   isVerifiedSeller: zod.boolean(),
+  rating: zod.number(),
+  reviewCount: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),
@@ -685,11 +694,14 @@ export const ListFollowedSellersResponseItem = zod.object({
   name: zod.string(),
   bio: zod.string(),
   followerCount: zod.number(),
+  followingCount: zod.number(),
   listingCount: zod.number(),
   soldCount: zod.number(),
   isFollowing: zod.boolean(),
   joinedAt: zod.string(),
   isVerifiedSeller: zod.boolean(),
+  rating: zod.number(),
+  reviewCount: zod.number(),
   listings: zod.array(
     zod.object({
       id: zod.string(),

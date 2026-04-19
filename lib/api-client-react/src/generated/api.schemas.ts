@@ -176,11 +176,14 @@ export interface SellerProfile {
   name: string;
   bio: string;
   followerCount: number;
+  followingCount: number;
   listingCount: number;
   soldCount: number;
   isFollowing: boolean;
   joinedAt: string;
   isVerifiedSeller: boolean;
+  rating: number;
+  reviewCount: number;
   listings: Listing[];
 }
 
